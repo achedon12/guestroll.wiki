@@ -1,3 +1,5 @@
+> 📚 Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+
 This guide takes you from nothing to a printed QR code in about ten minutes.
 
 ## 1. Run Guestroll

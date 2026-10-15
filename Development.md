@@ -1,3 +1,5 @@
+> 📚 Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+
 ## Run locally
 
 ```bash

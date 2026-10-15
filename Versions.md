@@ -1,0 +1,12 @@
+Every release keeps its documentation. The wiki and the [website](https://achedon12.github.io/guestroll/) show the latest one.
+Once develop documents changes that are not released yet, the website also has them under
+[next](https://achedon12.github.io/guestroll/next/).
+
+| Version | Wiki | Website | Release | Changes |
+| --- | --- | --- | --- | --- |
+| **v0.3.0** (latest) | [wiki](Home) | [website](https://achedon12.github.io/guestroll/) | [release notes](https://github.com/achedon12/guestroll/releases/tag/v0.3.0) |  |
+| v0.2.0 | [wiki](v0.2.0) | [website](https://achedon12.github.io/guestroll/v0.2.0/) | [release notes](https://github.com/achedon12/guestroll/releases/tag/v0.2.0) | [what changed since](https://github.com/achedon12/guestroll/compare/v0.2.0...v0.3.0) |
+| v0.1.1 | [wiki](v0.1.1) | [website](https://achedon12.github.io/guestroll/v0.1.1/) | [release notes](https://github.com/achedon12/guestroll/releases/tag/v0.1.1) | [what changed since](https://github.com/achedon12/guestroll/compare/v0.1.1...v0.3.0) |
+| v0.1.0 | [wiki](v0.1.0) | [website](https://achedon12.github.io/guestroll/v0.1.0/) | [release notes](https://github.com/achedon12/guestroll/releases/tag/v0.1.0) | [what changed since](https://github.com/achedon12/guestroll/compare/v0.1.0...v0.3.0) |
+
+All the changes, version by version: [release notes](https://github.com/achedon12/guestroll/releases).

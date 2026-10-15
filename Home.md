@@ -1,33 +1,38 @@
-<p align="center"><img src="https://raw.githubusercontent.com/achedon12/guestroll/develop/docs/assets/logo.svg" width="72" alt=""></p>
+<p align="center">
+  <img src="https://github.com/achedon12/guestroll/raw/develop/docs/assets/social.png" alt="Guestroll: every guest's photos, in one place" width="100%">
+</p>
 
-**Guestroll** is self-hosted QR-code photo sharing for events. Guests scan a QR code, their phone's camera opens, and every photo lands in the hosts' private album. No app, no account. One Docker container.
+**Guestroll** is self-hosted QR-code photo sharing for weddings and parties: guests scan a QR
+code, their phone's camera opens, and every photo lands in the hosts' private album. No app,
+no account, one Docker command.
 
-![Guest page and admin dashboard](https://raw.githubusercontent.com/achedon12/guestroll/develop/docs/assets/screenshots/hero.png)
+```bash
+docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
+  -e ADMIN_PASSWORD='choose-a-long-password' -e PUBLIC_URL='https://photos.example.com' \
+  ghcr.io/achedon12/guestroll:latest
+```
 
-## Start here
+> 📚 This wiki documents Guestroll **v0.3.0**, the latest release. [Older versions](Versions)
 
-| | |
-|---|---|
-| [[Getting started|Getting-started]] | Install, first event, checklist for the big day |
-| [[Deployment]] | Docker, Compose, HTTPS reverse proxies, backups, upgrades |
-| [[Configuration]] | Every environment variable |
-| [[Admin guide|Admin-guide]] | Every screen of the admin, explained |
+## Guide
 
-## Make it yours
+- **[Getting started](Getting-started)**
+- **[Admin guide](Admin-guide)**
+- **[Customization](Customization)**
+- **[Deployment](Deployment)**
+- **[Configuration](Configuration)**
+- **[Security](Security)**
 
-| | |
-|---|---|
-| [[Customization]] | Your own capture component, colors, translations |
-| [[Design prompt|Design-prompt]] | The brief the interface is designed against |
+## Reference
 
-## Under the hood
+- **[HTTP API](HTTP-API)**
+- **[Architecture](Architecture)**
+- **[Development](Development)**
+- **[Design notes](Design-prompt)**
 
-| | |
-|---|---|
-| [[Security]] | Threat model and every protection in place |
-| [[Architecture]] | Code layout and request flow |
-| [[HTTP API|HTTP-API]] | Every route, payload and error code |
-| [[Development]] | Run locally, the three layers of tests, branches and CI |
+## Elsewhere
 
-Website: https://achedon12.github.io/guestroll/  
-Source: https://github.com/achedon12/guestroll
+- 🌐 [Website](https://achedon12.github.io/guestroll/), the same documentation with search
+- 🐳 [Docker Hub](https://hub.docker.com/r/achedon12/guestroll)
+- 🎬 [The tour on YouTube](https://youtu.be/MEuvBB-wVI8)
+- 📝 [Release notes](https://github.com/achedon12/guestroll/releases)

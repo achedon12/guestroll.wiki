@@ -1,1 +1,1 @@
-This wiki mirrors [`docs/`](https://github.com/achedon12/guestroll/tree/develop/docs) in the repository: changes go there, through a pull request.
+This wiki is generated from [`docs/`](https://github.com/achedon12/guestroll/tree/develop/docs) at each release: edit the docs, not the wiki. · [Website](https://achedon12.github.io/guestroll/) · [Versions](Versions) · MIT License

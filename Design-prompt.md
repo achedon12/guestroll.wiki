@@ -1,3 +1,5 @@
+> 📚 Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+
 The brief used to design Guestroll's interface, written as a prompt so it can be
 handed to a designer, or to an AI assistant, when the UI evolves. It exists
 because the first version looked like every generated app: near-black
