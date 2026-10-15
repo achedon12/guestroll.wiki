@@ -1,4 +1,4 @@
-> 📚 Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
 
 Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in

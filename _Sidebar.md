@@ -1,4 +1,4 @@
-**[🏠 Home](Home)**
+**[Home](Home)**
 
 **Guide**
 
@@ -22,4 +22,4 @@
 - [Repository](https://github.com/achedon12/guestroll)
 - [Changelog](https://github.com/achedon12/guestroll/blob/develop/CHANGELOG.md)
 
-**[📚 Other versions](Versions)**
+**[Other versions](Versions)**

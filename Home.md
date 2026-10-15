@@ -12,7 +12,7 @@ docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
   ghcr.io/achedon12/guestroll:latest
 ```
 
-> 📚 This wiki documents Guestroll **v0.3.0**, the latest release. [Older versions](Versions)
+> This wiki documents Guestroll **v0.3.0**, the latest release. [Older versions](Versions)
 
 ## Guide
 
@@ -32,7 +32,7 @@ docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
 
 ## Elsewhere
 
-- 🌐 [Website](https://achedon12.github.io/guestroll/), the same documentation with search
-- 🐳 [Docker Hub](https://hub.docker.com/r/achedon12/guestroll)
-- 🎬 [The tour on YouTube](https://youtu.be/MEuvBB-wVI8)
-- 📝 [Changelog](https://github.com/achedon12/guestroll/blob/develop/CHANGELOG.md)
+- [Website](https://achedon12.github.io/guestroll/), the same documentation with search
+- [Docker Hub](https://hub.docker.com/r/achedon12/guestroll)
+- [The tour on YouTube](https://youtu.be/MEuvBB-wVI8)
+- [Changelog](https://github.com/achedon12/guestroll/blob/develop/CHANGELOG.md)

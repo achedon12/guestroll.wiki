@@ -1,4 +1,4 @@
-> 📚 Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with the admin password. The admin works on a phone, but
 it's most comfortable on a laptop.
