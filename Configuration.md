@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
 
 Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in
-[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.3.0/.env.example).
+[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.4.0/.env.example).
 
 Invalid values stop the server at startup with a message naming the variable,
 instead of running with a silent fallback.
@@ -55,6 +55,7 @@ Each visitor gets, in this order:
 | `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
 | `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
+| `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
 
 ## Uploads
 
@@ -95,12 +96,48 @@ At startup Guestroll writes, reads back and deletes a small probe file, and
 logs `[storage] S3 bucket NOT usable` with the reason if that fails. Files are
 never served from the bucket directly, so photos stay private even with a
 bucket on a public endpoint. To move existing photos to a bucket, make a backup
-(Admin → Settings → Backup), switch the driver, then restore it.
+(Admin → Settings → Data), switch the driver, then restore it.
+
+## Scheduled backups
+
+Owners set them in **Admin → Settings → Data**; these variables
+set them from the environment instead (the admin then shows them read-only).
+Each backup is the same ZIP as a manual one: database, every photo, logo and
+voice note, and the generated session secret.
+
+| Variable | Default | Description |
+|---|---|---|
+| `BACKUP_CRON` | *(none)* | Turns scheduled backups on, e.g. `0 3 * * *` (every night at 3:00, in `TZ`). Five fields. |
+| `BACKUP_KEEP` | `7` | How many backups to keep; older ones are deleted after each new one. |
+| `BACKUP_DIR` | `DATA_DIR/backups` | Where they go. Mount another disk here: a backup on the same disk as the photos doesn't survive that disk. |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_REGION`, `BACKUP_S3_PREFIX`, `BACKUP_S3_FORCE_PATH_STYLE` | *(none)* | Send them to an S3-compatible bucket instead of a folder (`BACKUP_S3_BUCKET` set). Use another bucket than the photos'. Large archives go up in 16 MB parts. |
+
+A failed backup emails the owners and the instance address, and notifies
+webhooks subscribed to *A scheduled backup failed*.
+
+## Demo
+
+| Variable | Default | Description |
+|---|---|---|
+| `DEMO_MODE` | `false` | A public demo: seeded content, the `demo` account, nightly reset, nothing sent out. See [Deployment](Deployment#a-public-demo). |
+| `DEMO_RESET_CRON` | `0 4 * * *` | When the demo goes back to its seed, in `TZ`. |
+
+## Updates
+
+| Variable | Default | Description |
+|---|---|---|
+| `UPDATE_CHECK` | `true` | Ask GitHub every 12 hours for the latest release and tell the owners about new ones. `false` makes no outbound call. |
+| `UPDATER_URL` | *(none)* | Where the updater container answers, `http://updater:9900` with the bundled compose file. Turns on one-click updates. |
+| `UPDATER_TOKEN` | *(none)* | A long random secret shared by the app and the updater (24+ characters). |
+
+The updater itself reads `UPDATER_TOKEN`, `UPDATER_CONTAINER` (the container to
+replace, `guestroll` by default) and `UPDATER_PORT` (`9900`). See
+[Deployment](Deployment#upgrades).
 
 ## Email
 
 Optional. Without SMTP, everything else works and no email is ever sent.
-SMTP can also be set in **Admin → Settings → Email**, where the password is
+SMTP can also be set in **Admin → Settings → Notifications**, where the password is
 stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`). When
 `SMTP_HOST` is set, the environment wins and the admin form is read-only.
 
@@ -111,6 +148,7 @@ stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`). When
 | `SMTP_SECURE` | `false` | `true` for implicit TLS on port 465. |
 | `SMTP_USER` / `SMTP_PASSWORD` | *(none)* | Credentials, when the server asks for them. |
 | `SMTP_FROM` | `SMTP_USER` | Sender, e.g. `Guestroll <photos@example.com>`. |
+| `SMTP_ALLOW_PLAIN` | `false` | With a user set, the login is only sent once the connection is encrypted (implicit TLS or STARTTLS), so nobody on the path can strip STARTTLS and read it. `true` for a relay without TLS on the same machine or a trusted network. |
 | `ADMIN_EMAIL` | *(none)* | Where alerts and event summaries go. Settable in the admin when empty. |
 | `SCHEDULER_INTERVAL_SECONDS` | `60` | How often the background worker sends queued mail, closes scheduled events and checks alerts. `0` turns it off. |
 

@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.3.0/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.4.0/SECURITY.md)).
 
 ## What is protected
 
@@ -33,6 +33,9 @@ whatever the settings: this is a design decision, not an option.
 - **Rotating links.** "Generate a new link" changes the slug: the old QR code
   stops working immediately, e.g. after it leaked on social media.
 - **Optional access code** per event, hashed with bcrypt.
+- **Guests can take their photos back**, at any time, even after the event:
+  deleting one removes its files, from the album, the gallery links and the
+  wall. Only the browser that sent it can (same guest cookie).
 
 ## Gallery links
 
@@ -51,6 +54,18 @@ whatever the settings: this is a design decision, not an option.
 - Generated passwords (`xxxx-xxxx-xxxx-xxxx`, ~82 bits) are shown once and
   never stored in clear.
 
+## Updates
+
+- The update check is one anonymous `GET` to GitHub's API every 12 hours
+  (`UPDATE_CHECK=false` turns it off). Nothing about the instance is sent.
+- The optional updater holds the Docker socket, which is root on the host. It
+  publishes no port, requires a 24+ character token compared in constant time,
+  accepts only a `x.y.z` version, only ever replaces `UPDATER_CONTAINER`, and
+  only pulls that container's own image repository at the requested version.
+  The app only asks it for the version GitHub announced, after a backup.
+- A new version that doesn't pass its health check is replaced by the previous
+  container automatically.
+
 ## Backups
 
 - Only owners download or restore backups. A backup holds everything,
@@ -67,8 +82,13 @@ whatever the settings: this is a design decision, not an option.
   (a Discord or Slack webhook URL is a credential) and never sent back to the
   browser, which only sees a masked hint.
 - Requests are plain `POST`s with a 10-second timeout and no redirects
-  followed. Owners may point them at the local network on purpose (Home
-  Assistant), so treat the owner role as trusted with outbound requests.
+  followed. They go to public addresses only: a URL whose host is or resolves
+  to a private, loopback or link-local address (the server itself, the local
+  network, cloud metadata, the updater) fails with a message saying so,
+  however the address is written (IPv4 inside IPv6 included). The check is
+  made by the connection's own DNS lookup, on the address it then connects to,
+  so a name can't answer differently in between. To reach a Home Assistant or
+  ntfy on your own network, set `WEBHOOK_ALLOW_PRIVATE=true`.
 - Notices carry event names, counts and admin links, never photos, guest
   emails or message audio.
 
@@ -83,7 +103,7 @@ whatever the settings: this is a design decision, not an option.
   only served with an audio type, `no-store`, under a sandboxing CSP. Browser
   recordings carry no location.
 - 3 MB per note, 500 characters per text, 20 messages per guest and event,
-  10 per minute. The microphone is only requested when a guest taps *Record*.
+  10 per minute (see *Abuse* for the limits that hold without a cookie). The microphone is only requested when a guest taps *Record*.
 
 ## Email
 
@@ -91,7 +111,13 @@ whatever the settings: this is a design decision, not an option.
   them, used for that event's album only, and deleted with the event. A guest
   can remove theirs from the page.
 - The SMTP password set in the admin is encrypted at rest and never sent back
-  to the browser.
+  to the browser. It is only kept for the server and account it was typed for:
+  changing either asks for it again, so another owner can't redirect it to a
+  server of their own.
+- With a user set, the login only goes over an encrypted connection (implicit
+  TLS, or STARTTLS made mandatory), so it can't be read by stripping STARTTLS
+  on the way. `SMTP_ALLOW_PLAIN=true` for a relay without TLS on a trusted
+  network.
 - Every value in an email is HTML-escaped; each email has a plain-text twin.
 - Choosing to keep the password out of guests' emails means a forwarded email
   doesn't open the album.
@@ -104,9 +130,16 @@ whatever the settings: this is a design decision, not an option.
   numbers) is removed, and anything appended after the image data is dropped.
 - Size is capped while the body streams in, so chunked requests without
   `Content-Length` can't exhaust memory. Images above `MAX_IMAGE_MEGAPIXELS`
-  are refused before decoding.
-- One upload at a time per guest, so parallel requests can't bypass the
-  per-guest quota.
+  are refused before decoding, HEIC included: its size is read from the file's
+  header before the decoder allocates anything.
+- One upload at a time per guest, so parallel requests from one guest can't
+  bypass the per-guest quota. A guest is a cookie, though: a script that drops
+  it is a new guest every time. What holds then is the per-event and per-address
+  limits below; a memory budget for uploads being received, counted in bytes
+  as they arrive (a connection trickling its upload in costs next to nothing,
+  a burst of fast ones is asked to retry); at most 3 images decoded at once
+  with 12 waiting; and a refusal once the disk has less than 512 MB free.
+  Guests' phones retry a busy server on their own.
 
 ## Authentication
 
@@ -119,6 +152,13 @@ whatever the settings: this is a design decision, not an option.
   An event outside an organizer's scope answers `404`, exactly like a missing
   one, through the admin API and `/api/media` alike. The instance always keeps
   at least one owner.
+- **Two-step verification** (TOTP, RFC 6238) can be turned on per account
+  from Settings: after the password, a code from an authenticator app. The
+  secret is encrypted at rest, a code can't be used twice, codes are limited to
+  5 tries a minute per account, and the half-signed-in state expires after 5
+  minutes. Ten single-use recovery codes (stored hashed) cover a lost phone;
+  an owner can also reset another account's verification. Turning it off
+  takes the password and a code.
 - A wrong username takes as long to refuse as a wrong password (a bcrypt
   comparison runs either way), so usernames can't be probed by timing.
 - Sessions are encrypted, `HttpOnly`, `SameSite=Lax`, `Secure` in production
@@ -128,17 +168,26 @@ whatever the settings: this is a design decision, not an option.
 - Every admin page and API route checks the session itself, and every route
   under an event id checks the event is in the admin's scope.
   `tests/unit/routeGuards.test.ts` fails if one is added without the check.
-  `tests/routeGuards.test.ts` fails if one is added without the check.
 
 ## Abuse
 
 | Limit | Default |
 |---|---|
-| Admin login | 5 attempts per minute per IP |
-| Access code | 10 attempts per minute per guest, 30 wrong codes per minute per event |
-| Uploads | 30 per minute per guest, plus the per-guest quota |
+| Admin login | 5 wrong passwords per minute per address and username, 30 wrong passwords per minute per address, 30 attempts per minute per address (behind `TRUST_PROXY`) |
+| Access code | 10 attempts per minute per guest, 30 wrong codes per minute per event, in-flight guesses included |
+| Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
+| Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
+
+Wrong codes and passwords are counted before they are checked, then given back
+when they turn out right: a burst of parallel guesses all counts. A successful
+sign-in only clears the limits of the account that signed in. There is no
+ceiling per username across addresses: anyone could then lock a known account
+out from anywhere.
+
+Without `TRUST_PROXY`, every client looks like the same address to the app, so
+per-address limits are shared by everyone; behind a reverse proxy, turn it on.
 
 The per-event ceiling on wrong codes is a deliberate trade-off: someone flooding
 wrong codes can make real guests wait up to a minute, but can't brute-force a
@@ -149,14 +198,28 @@ code of 6+ characters (enforced) in any useful time.
 Every state-changing request (admin and guest) must carry a matching `Origin`
 header, on top of `SameSite` cookies. The app sets `X-Frame-Options: DENY`,
 `X-Content-Type-Options: nosniff`, a strict `Referrer-Policy`, and a
-`Permissions-Policy` that allows the camera only for the app itself. Served
-images and SVG files carry a sandboxing Content-Security-Policy.
+`Permissions-Policy` that allows the camera and microphone only for the app
+itself. When `PUBLIC_URL` is `https://`, pages also send
+`Strict-Transport-Security` (one year, without subdomains).
+
+Every page carries a **Content-Security-Policy** with a fresh nonce
+(`src/proxy.ts`): only scripts Next.js marked with it run, so injected markup
+can't execute anything, and the page can only talk to its own origin. Styles
+stay `unsafe-inline` (React writes `style` attributes; a style can't run code).
+Served images, voice notes and SVG files carry their own sandboxing policy. The
+app loads nothing from third parties: no CDN, no fonts or analytics from
+elsewhere.
 
 ## Your part
 
 - Serve it over **HTTPS**. Phones need it for the camera, and cookies are
   `Secure` in production.
 - Set `TRUST_PROXY=true` behind your reverse proxy, and **only** then.
+- Let the proxy buffer request bodies before passing them on (nginx does by
+  default, `proxy_request_buffering on`): a client that sends most of an
+  upload and then stalls then ties up the proxy, not Guestroll's memory. The
+  app cuts such uploads after 2 minutes on its own, but a client reconnecting
+  over and over could keep its upload budget busy.
 - Back up `DATA_DIR` and keep it private: it holds every photo and the session
   secret.
 - Pin an image version and follow releases for security fixes.

@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
 
 The routes the interface uses. They're stable within a major version, but they
 exist for the UI, not as a public integration API.
@@ -29,6 +29,7 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
 | `POST /api/e/:slug/photos` | multipart, field `photo`, optional `challenge` (a challenge id) | `201 { photo: PhotoDto }`; an unknown challenge is ignored |
+| `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
 | `GET /api/e/:slug/photos?before=<ms>` | | `{ photos: PhotoDto[], nextCursor }`, the guest's own photos only |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
 | `GET /api/media/:id?v=thumb\|display\|original[&download=1]` | | The image, if the viewer may see it |
@@ -76,14 +77,18 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | Route | Body | Response |
 |---|---|---|
 | `POST /api/admin/login` | `{ username, password }` | `{ ok }`. Without `username`, the first owner (`ADMIN_USERNAME`). |
+| `POST /api/admin/login/code` | `{ code }` (authenticator or recovery code) | `{ ok }`; required when login answered `{ codeRequired: true }` |
+| `GET /api/admin/me/two-factor` | | `{ enabled, recoveryCodesLeft }` |
+| `POST /api/admin/me/two-factor` | `{ action: "start" }`, `{ action: "confirm", code }`, `{ action: "recovery", code }` | `{ secret, uri, qr }` / `{ enabled, recoveryCodes }` / `{ recoveryCodes }` |
+| `DELETE /api/admin/me/two-factor` | `{ password, code }` | `{ enabled: false }` |
 | `POST /api/admin/logout` | | `{ ok }` |
 | `POST /api/admin/password` | `{ current, next }` | `{ ok }`, for the signed-in account |
 | `GET /api/admin/me` / `PATCH` | `{ name?, email? }` | `{ account }` |
 | `GET /api/admin/accounts` | | Owners: `{ accounts }` |
 | `POST /api/admin/accounts` | `{ username, role, name?, email?, eventIds?, password? }` | `201 { account, password }`; `password` is the generated one, else `null` |
-| `PATCH /api/admin/accounts/:id` | same fields, or `{ resetPassword: true }` | `{ account, password }` |
+| `PATCH /api/admin/accounts/:id` | same fields, or `{ resetPassword: true }`, `{ resetTwoFactor: true }` | `{ account, password }` |
 | `DELETE /api/admin/accounts/:id` | | `{ ok }` |
-| `GET /api/admin/events` | | `{ events: EventSummary[] }` |
+| `GET /api/admin/events` | optional `?page`, `perPage` (1–100, default 20), `q` (name contains) | without `page` or `q`: `{ events: EventSummary[] }`, every event; with them: `{ events, total, page, pageCount }` |
 | `POST /api/admin/events` | event fields, `name` required | `201 { event }` |
 | `GET /api/admin/events/:id` | | `{ event }` |
 | `PATCH /api/admin/events/:id` | any event fields | `{ event }` |
@@ -104,6 +109,9 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `GET /api/admin/backup[?download=1]` | | Owners: `{ files, bytes, storage, retentionDays }`, or the backup ZIP |
 | `POST /api/admin/backup/restore` | the ZIP as the body | `{ ok, manifest }`; `400 { details: { file } }` if refused |
 | `PUT /api/admin/backup/retention` | `{ days }`: 0, or 14 to 3650 | `{ retentionDays }` |
+| `GET /api/admin/updates` | | Owners: `{ current, latest, available, checkEnabled, history, updater }` |
+| `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
+| `POST /api/admin/updates/apply` | `{ version, skipBackup? }` (the available version only) | `202 { job, backup }`; `409/502` if the backup or the updater fails |
 | `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests |
 | `GET /api/admin/events/:id/messages?status=&before=` | | `{ messages, nextCursor }` |
 | `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |

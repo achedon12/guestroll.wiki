@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -39,7 +39,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.3.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.4.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 
@@ -113,9 +113,26 @@ DATA_DIR=/var/lib/guestroll ADMIN_PASSWORD=… PUBLIC_URL=… node server.js
 
 Run it under systemd or another supervisor, as an unprivileged user that owns `DATA_DIR`.
 
+## A public demo
+
+`DEMO_MODE=true` turns an instance into a demo anyone can try:
+`docker compose -f docker-compose.demo.yml up -d`.
+
+- On first start it seeds three events (a wedding with challenges, a
+  guestbook, favorites, frames and a mosaic wall; a birthday with moderation;
+  a conference) with generated photos, messages and a gallery link.
+- A shared owner account, `demo` / `guestroll-demo`, is shown on the login
+  page and in a banner on every page, with the gallery link's password.
+- Everything is reset on `DEMO_RESET_CRON` (every night at 4:00 UTC): visitors'
+  events, photos and accounts are gone, the seed runs again.
+- Nothing leaves the instance: emails and webhooks stay queued, the update
+  check is off, and email, webhook, backup, update, password, two-step and
+  account settings answer `403`. `ADMIN_PASSWORD` remains the operator's own
+  `admin` account.
+
 ## Backups
 
-The simplest way: **Admin → Settings → Backup and retention → Download a
+The simplest way: **Admin → Settings → Data → Download a
 backup** (owners). One ZIP with the database (an online snapshot, consistent
 while guests keep uploading), every photo, logo and voice note whatever the
 storage driver, and the generated session secret. **Restore** on the same page
@@ -148,12 +165,45 @@ Copying the folder while the container is stopped works just as well.
 
 ## Upgrades
 
+Guestroll checks GitHub for new releases every 12 hours. When one is out, the
+owners get an email (and the webhooks subscribed to *A new version is
+available*), and **Admin → Settings → System** shows its release notes.
+
+### From the admin, in one click
+
+Like Matomo's: **Update to X.Y.Z** makes a full backup, then replaces the
+running container with the same one on the new image (volumes, ports,
+networks, variables, restart policy kept), waits for its health check, and
+puts the previous container back if the new one doesn't come up healthy.
+Database migrations run on their own at start; the update history lists the
+ones each update applied.
+
+It needs the small **updater** container next to Guestroll, because a
+container can't replace itself:
+
+```bash
+# .env
+UPDATER_URL=http://updater:9900
+UPDATER_TOKEN=$(openssl rand -hex 32)   # paste the value
+
+docker compose --profile updater up -d
+```
+
+The updater holds the Docker socket, which gives root on the host. It publishes
+no port, answers only with the token, only ever replaces the Guestroll
+container, and only pulls new versions of that container's own image. Leave it
+off if you'd rather not run anything with the socket: updates then stay a
+command.
+
+### From the server
+
 ```bash
 docker compose pull && docker compose up -d
 ```
 
-Database migrations run on startup. Read the release notes before a major
-version bump, and take a backup first.
+Either way, read the release notes' **Upgrading** list first. Every release is
+tested by starting it on the data of the previous one (see
+[Development](Development#upgrades)).
 
 ## Health check
 

@@ -1,7 +1,8 @@
-> Documentation of Guestroll **v0.3.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
 
-Sign in at `/admin` with the admin password. The admin works on a phone, but
-it's most comfortable on a laptop.
+Sign in at `/admin` with your account: `admin` and the password from
+`ADMIN_PASSWORD` on a fresh install, or the one an owner gave you. The admin
+works on a phone, but it's most comfortable on a laptop.
 
 ## Dashboard
 
@@ -13,7 +14,8 @@ latest events.
 ## Events
 
 **New event** asks for a name and nothing else; every other setting has a
-default you can change later. Each event has four tabs.
+default you can change later. Each event has its tabs: Photos, Guestbook
+(once you turn it on), Stats, QR & sharing and Settings.
 
 ### Photos
 
@@ -140,29 +142,45 @@ event name to confirm.
 
 ## Settings
 
+Settings are split into five areas, listed on the left (a row of tabs on a
+phone). An area that needs your attention says so in the list: two-step
+verification off, no automatic backups, no email server, an update waiting.
+Organizers only see **Your account**.
+
+### Your account
+
+- **Profile**: display name and the address where *your* events' summaries
+  and alerts go.
+- **Password**: changing it signs out your other sessions. Not available for
+  the account set by `ADMIN_PASSWORD`: change the variable and restart instead.
+- **Two-step verification**: scan the QR code with an authenticator app,
+  type the code, and keep the ten recovery codes shown once. Every sign-in then
+  asks for a code after the password. Lost your phone? Sign in with a recovery
+  code, or ask an owner to reset it from **Team**.
 - **Language and theme** for your own browser.
+
+### Team (owners)
+
+Add people and pick their role.
+
+| Role | Can |
+|---|---|
+| Owner | Everything: every event, creating and deleting events, accounts, email, alerts |
+| Organizer | Only the events assigned to them: photos and moderation, settings, QR code, gallery links, live wall, ending the event. Not deleting it. |
+
+A new account gets a generated password, shown once for you to pass on.
+*New password* generates another one and signs the person out; *Delete*
+ends their access at once. The last owner can't be demoted or deleted.
+
+### Notifications (owners)
+
 - **Email**: SMTP server (or read-only when set by `SMTP_HOST`), where alerts
-  go, a **Send a test email** button that shows the server's answer, and the
-  last emails with their state. Failed ones can be retried.
+  go, and a **Send a test email** button that shows the server's answer.
 - **Alerts**, each switchable: photos waiting for approval (at most every 30
   minutes, only when the count grows), an event's end summary, 10+ wrong admin
   passwords within 15 minutes (at most hourly), disk 90% full (at most daily).
-- **Your account**: display name and the address where *your* events'
-  summaries and alerts go.
-- **Password**: changing it signs out your other sessions. Not available for
-  the account set by `ADMIN_PASSWORD`: change the variable and restart instead.
-- **Accounts** (owners): add people and pick their role.
-
-  | Role | Can |
-  |---|---|
-  | Owner | Everything: every event, creating and deleting events, accounts, email, alerts |
-  | Organizer | Only the events assigned to them: photos and moderation, settings, QR code, gallery links, live wall, ending the event. Not deleting it. |
-
-  A new account gets a generated password, shown once for you to pass on.
-  *New password* generates another one and signs the person out; *Delete*
-  ends their access at once. The last owner can't be demoted or deleted.
-
-- **Webhooks** (owners): the same alerts on your phone or in a chat, whatever
+- **Recent emails** with their state. Failed ones can be retried.
+- **Webhooks**: the same alerts on your phone or in a chat, whatever
   the email settings. Up to 10, each with its own choice of alerts (event
   ended, photos waiting, new guestbook message, failed sign-ins, storage).
 
@@ -177,12 +195,28 @@ event name to confirm.
   alerts go through a queue retried like emails (1, 5, 15 minutes, 1 and 6
   hours); the last deliveries are listed under the webhooks.
 
-- **Backup and retention** (owners): download a backup of everything (see
-  [Deployment](Deployment#backups)), restore one, and choose how long ended
-  events are kept. With a number of days (14 or more), an event is deleted
-  that long after it ended, photos and messages included; its hosts get an
-  email a week before, and the date shows on the event's *QR & sharing* tab.
-  Events that never ended (no closing time, never ended by hand) are kept.
+### Data (owners)
+
+- **Backup**: download a backup of everything (see
+  [Deployment](Deployment#backups)).
+- **Automatic backups**: every night, every 6 hours, weekly, or any cron
+  expression, to a folder or an S3 bucket with the newest N kept, each listed
+  with download and restore buttons. **Back up now** runs one at once.
+- **Restore** a backup file.
+- **Delete ended events**: with a number of days (14 or more), an event is
+  deleted that long after it ended, photos and messages included; its hosts
+  get an email a week before, and the date shows on the event's *QR & sharing*
+  tab. Events that never ended (no closing time, never ended by hand) are kept.
+
+### System (owners)
+
+- **Updates**: the version you run, the newest one with its release
+  notes, **Check now**, and, with the updater container, **Update to X.Y.Z**:
+  a backup, the new image, a health check, the old one back if anything goes
+  wrong. The history lists every update and the database migrations it
+  applied. A line under the navigation tells owners when a version is out.
+- **About**: version, default language, photo storage, largest photo
+  accepted, public address and time zone of the instance.
 
 Event emails (summaries, photos waiting for approval) go to the instance
 address in **Email** and to every account managing the event that set an
