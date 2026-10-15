@@ -35,4 +35,4 @@ docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
 - 🌐 [Website](https://achedon12.github.io/guestroll/), the same documentation with search
 - 🐳 [Docker Hub](https://hub.docker.com/r/achedon12/guestroll)
 - 🎬 [The tour on YouTube](https://youtu.be/MEuvBB-wVI8)
-- 📝 [Release notes](https://github.com/achedon12/guestroll/releases)
+- 📝 [Changelog](https://github.com/achedon12/guestroll/blob/develop/CHANGELOG.md)

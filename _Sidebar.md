@@ -20,6 +20,6 @@
 
 - [Website](https://achedon12.github.io/guestroll/)
 - [Repository](https://github.com/achedon12/guestroll)
-- [Release notes](https://github.com/achedon12/guestroll/releases)
+- [Changelog](https://github.com/achedon12/guestroll/blob/develop/CHANGELOG.md)
 
 **[📚 Other versions](Versions)**
