@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.5.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -22,7 +22,7 @@ and [Docker Hub](https://hub.docker.com/r/achedon12/guestroll) (`achedon12/guest
 ```yaml
 services:
   guestroll:
-    image: ghcr.io/achedon12/guestroll:1
+    image: ghcr.io/achedon12/guestroll:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000" # only reachable through the reverse proxy
@@ -39,7 +39,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.4.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.5.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 

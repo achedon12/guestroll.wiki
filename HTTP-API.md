@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.5.0**, the latest release · [Other versions](Versions)
 
 The routes the interface uses. They're stable within a major version, but they
 exist for the UI, not as a public integration API.
@@ -28,9 +28,10 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. |
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
-| `POST /api/e/:slug/photos` | multipart, field `photo`, optional `challenge` (a challenge id) | `201 { photo: PhotoDto }`; an unknown challenge is ignored |
+| `POST /api/e/:slug/booth` | `{ key }` | `{ ok }`: sets this device up as the event's booth; `403` for a wrong or replaced key |
+| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored |
 | `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
-| `GET /api/e/:slug/photos?before=<ms>` | | `{ photos: PhotoDto[], nextCursor }`, the guest's own photos only |
+| `GET /api/e/:slug/photos?before=<ms>&scope=all` | | `{ photos: PhotoDto[], nextCursor }`: the guest's own photos; with `scope=all` and a shared album, the others' approved ones too |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
 | `GET /api/media/:id?v=thumb\|display\|original[&download=1]` | | The image, if the viewer may see it |
 
@@ -96,7 +97,23 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/rotate` | | `{ event }` with a new slug |
 | `POST /api/admin/events/:id/logo` | multipart, field `logo` | `{ event }` |
 | `DELETE /api/admin/events/:id/logo` | | `{ event }` |
-| `GET /api/admin/events/:id/qr?format=svg\|png&size=512..4096&download=1` | | The styled QR code |
+| `GET /api/admin/events/:id/qr?format=svg\|png&size=512..4096&download=1&spot=<id>` | | The styled QR code; with `spot`, that place's code (`/e/<slug>?at=<id>`) captioned with its name |
+| `GET /api/admin/invitations` | | `{ invitations }`: pending ones (owners) |
+| `POST /api/admin/invitations` | `{ email, role, eventIds }` | `201 { invitation, url, emailed }` |
+| `DELETE /api/admin/invitations/:id` | | `{ ok }` |
+| `POST /api/admin/invite/:token` | `{ username, name, password }` (public, the token is the credential) | `201 { ok }` and signed in; `404` for a spent, expired or revoked link |
+| `GET /api/admin/events/:id/album?layout=1\|2\|4&scope=visible\|favorites` | | The printable album, a streamed PDF; `404` without photos, `429` while another album is being made |
+| `GET /api/metrics` | `Authorization: Bearer <METRICS_TOKEN>` | Prometheus text format; `404` without the token |
+| `GET /api/admin/events/:id/cloud` | | `{ configured, exports }`: the latest cloud exports with their progress |
+| `POST /api/admin/events/:id/cloud` | `{ scope: "visible" \| "favorites" }` | `202 { export }`: queued, sent in the background |
+| `GET/PUT/DELETE /api/admin/cloud` | `{ url, user, password, folder, autoExport }` | The WebDAV settings (owners; the password is never returned) |
+| `POST /api/admin/cloud/test` | same body | `{ ok, message? }` |
+| `POST /api/admin/events/:id/booth` | | `{ boothKey }`: turns the photo booth on, or replaces its link |
+| `DELETE /api/admin/events/:id/booth` | | `{ ok }`: turns it off |
+| `GET /api/admin/events/:id/spots` | | `{ spots: [{ id, label, photos }] }` |
+| `POST /api/admin/events/:id/spots` | `{ label }` (1 to 40 characters, up to 100 places) | `201 { spot }` |
+| `PATCH /api/admin/events/:id/spots/:spotId` | `{ label }` | `{ spot }` |
+| `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
 | `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=` | | `{ photos, nextCursor }` |
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |

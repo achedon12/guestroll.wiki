@@ -1,20 +1,25 @@
-> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.5.0**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.4.0/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.5.0/SECURITY.md)).
 
 ## What is protected
 
 | Asset | Who may access it |
 |---|---|
 | A guest's photos | That guest (from the browser that took them) and the admins |
-| Everyone else's photos | Admins only. Never another guest. |
+| Everyone else's photos | Admins only, unless the hosts share the album (below) |
 | Event settings, stats, QR codes | Admins only |
 | The event page itself | Anyone with the QR code, plus the access code if one is set |
 
-There is no public gallery and no guest download of other people's photos,
-whatever the settings: this is a design decision, not an option.
+By default there is no shared gallery: each guest sees their own photos and
+nothing else. The hosts can **share the album** with the guests of an event,
+from the start or once it has ended. Guests who joined the event then also see
+the others' **approved** photos, in screen size: never the pending or hidden
+ones, never the originals, and no download button for them. The guest page
+says which mode is on. It is off by default, per event, and leaves gallery
+links unchanged.
 
 ## How photos stay private
 
@@ -36,6 +41,51 @@ whatever the settings: this is a design decision, not an option.
 - **Guests can take their photos back**, at any time, even after the event:
   deleting one removes its files, from the album, the gallery links and the
   wall. Only the browser that sent it can (same guest cookie).
+
+## Single sign-on
+
+- Authorization code flow with PKCE (S256), a `state` and a `nonce` kept in an
+  encrypted cookie for ten minutes and used once. The ID token's signature is
+  checked against the provider's published keys, with its issuer, audience,
+  expiry and nonce.
+- An identity is linked to one account, by its holder, signed in, from their
+  account page, after typing their password again (and their code with
+  two-step verification): whoever controls an identity at the provider can't
+  claim an account by setting its email there, and a stolen session can't
+  link one to keep a way in. A new password, or an owner resetting the
+  account's password or two-step verification, unlinks it. Matching by email is opt-in
+  (`OIDC_LINK_BY_EMAIL`, verified addresses only), never for owners, and never
+  moves an account already linked to another identity.
+- Accounts created by single sign-on get a random password nobody knows.
+  Guestroll's own two-step verification still applies after the provider.
+
+## Cloud export
+
+- The WebDAV password is encrypted at rest, never sent back to the browser,
+  and kept for the same server and account only: changing either asks for it
+  again. An app password from the cloud is recommended over the account's own.
+- Requests go to public addresses only, checked on the address actually
+  connected to, unless `CLOUD_ALLOW_PRIVATE=true` (for a Nextcloud at home).
+- Only owners set it up; an event's admins send its album.
+
+## Invitations
+
+- An invitation link carries a 32-character random token; only its SHA-256 is
+  stored, so a copy of the database opens nothing.
+- It works once (spent in the same transaction that creates the account), for
+  7 days, and can be revoked. A spent, expired or revoked link answers alike.
+- Accepting checks the request origin and is rate limited; it is closed on a
+  demo instance. The page is `noindex` and sends no referrer.
+
+## Photo booth
+
+- The booth link carries a 24-character random key (about 118 bits). Whoever
+  has it can send photos to the event, without its access code and without the
+  per-guest limit: keep it on the booth's device.
+- The key is checked in constant time, and again on every photo: a new link or
+  *Turn off* stops a device set up with the old one at once (its later photos
+  count as an ordinary guest's). A duplicated event never inherits it.
+- The page is `noindex` and sends no referrer.
 
 ## Gallery links
 

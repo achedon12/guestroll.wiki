@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.5.0**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with your account: `admin` and the password from
 `ADMIN_PASSWORD` on a fresh install, or the one an owner gave you. The admin
@@ -21,8 +21,14 @@ default you can change later. Each event has its tabs: Photos, Guestbook
 
 The contact sheet of everything guests sent, newest first.
 
-- Filter by **All**, **Pending**, **Visible**, **Hidden** or **Favorites**, and
-  by challenge when the event has some.
+- Filter by **All**, **Pending**, **Visible**, **Hidden** or **Favorites**, by
+  challenge when the event has some, and by place when it has QR codes per table.
+- **Blurry** and **Duplicates** list what the server spotted from the pixels:
+  photos much less sharp than the rest of the event, and photos that repeat an
+  earlier one (a burst, the same shot sent twice; the first of a series isn't
+  marked). A small icon flags them on every view. They're hints: nothing is
+  hidden or deleted without you. Photos sent before this version are analysed
+  in the background, a few at a time.
 - Tap photos to select them, then **Approve**, **Hide**, **Favorite**,
   **Unfavorite** or **Delete** from the bar at the bottom. Hidden photos disappear for the guest who took them too,
   and leave the live wall; deleted photos are removed from disk.
@@ -64,7 +70,25 @@ and photos per challenge.
 - **QR code design**: presets, colors, dot and corner shapes, margin, a logo in
   the middle and a caption. The preview is the exact file you download, as PNG
   (512 to 4096 px) or SVG. Remember to **Save** before downloading.
+- **QR codes per table**: one code per table or place ("Table 5", "Dance
+  floor"), with the same design and the place's name as its caption. Photos sent
+  after scanning one are tagged with it: the *Photos* tab filters by place and
+  *Stats* counts the photos of each. The guest's phone remembers the last place
+  scanned for that event. Renaming a place keeps its code; deleting it keeps
+  its photos, untagged. A duplicated event gets the same places with new codes.
+- **Photo booth**: a link to open on a tablet on a stand. It shows the live
+  front camera full screen, one big button and a 3-2-1 countdown; the photo
+  goes into the album with the event's frame, is shown for five seconds, and
+  the booth is ready for the next group. It keeps the screen on, has no
+  per-guest limit, and needs HTTPS for the camera. *New link* replaces it (the
+  booth set up with the old one stops), *Turn off* disables it.
 - **Printable poster**: an A4 card with the event name, date and QR code.
+- **Printable album**: a PDF to send to a printer, with a cover (name, date,
+  logo, number of photos), then the visible photos (or the favorites) in the
+  order they were taken, 1, 2 or 4 per A4 page, each credited to the guest who
+  took it, and page numbers. One per page uses the originals, to print large.
+  It is generated on the server one photo at a time, so even a large album
+  doesn't load the server's memory; one album is made at a time.
 - **Slideshow video**: an MP4 of the visible photos (or the favorites) in the
   order they were taken, with a title card, slow zooms and crossfades, 16:9 or
   9:16 for stories, 2 to 8 seconds per photo, up to 300 photos, and your own
@@ -103,6 +127,7 @@ and photos per challenge.
 | | Photos per guest | 0 for no limit. Guests see a counter of photos left. |
 | | Moderation | Publish immediately and hide later, or approve each photo first. |
 | Guests | Album language | Automatic (each guest's phone) or one fixed language. Guests can still switch. |
+| | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
 | Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn on the phone before sending. |
 | | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. Frames and filters are part of the photo sent: the original isn't kept. Phones that can't decode a format in the browser (rare) send it plain. |
@@ -142,6 +167,9 @@ event name to confirm.
 
 ## Settings
 
+With single sign-on set up (see [Configuration](Configuration#single-sign-on)),
+the sign-in page also offers *Sign in with …*.
+
 Settings are split into five areas, listed on the left (a row of tabs on a
 phone). An area that needs your attention says so in the list: two-step
 verification off, no automatic backups, no email server, an update waiting.
@@ -161,7 +189,13 @@ Organizers only see **Your account**.
 
 ### Team (owners)
 
-Add people and pick their role.
+**Invite by email**: enter an address, a role and, for an organizer, their
+events. They get a link, valid once for 7 days, and pick their own username and
+password; they're signed in right away. Without email set up, the link is shown
+for you to send another way. Pending invitations are listed with their expiry,
+and can be revoked.
+
+Or add people directly and pick their role.
 
 | Role | Can |
 |---|---|
@@ -207,6 +241,14 @@ ends their access at once. The last owner can't be demoted or deleted.
   deleted that long after it ended, photos and messages included; its hosts
   get an email a week before, and the date shows on the event's *QR & sharing*
   tab. Events that never ended (no closing time, never ended by hand) are kept.
+
+- **Cloud export**: a Nextcloud, ownCloud, Synology, kDrive or any WebDAV
+  folder (address, username, an app password, a folder). **Test the
+  connection** tries it. Each event's album then goes into its own subfolder,
+  named after its date and name, with the originals named like in the ZIP:
+  from the event's *QR & sharing* tab (*Send the album*, with its progress),
+  or on its own when the event ends if you turn that on. The transfer runs in
+  the background; sending again updates the folder.
 
 ### System (owners)
 

@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.4.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.5.0**, the latest release · [Other versions](Versions)
 
 Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in
-[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.4.0/.env.example).
+[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.5.0/.env.example).
 
 Invalid values stop the server at startup with a message naming the variable,
 instead of running with a silent fallback.
@@ -56,6 +56,54 @@ Each visitor gets, in this order:
 | `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
 | `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
+| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. |
+
+## Metrics
+
+| Variable | Default | Description |
+|---|---|---|
+| `METRICS_TOKEN` | | Turns on `/api/metrics` for Prometheus, behind `Authorization: Bearer <token>` (16 characters or more). Without it, or with a wrong token, the endpoint answers `404`. |
+
+A scrape job:
+
+```yaml
+scrape_configs:
+  - job_name: guestroll
+    scheme: https
+    metrics_path: /api/metrics
+    authorization:
+      credentials: <METRICS_TOKEN>
+    static_configs:
+      - targets: ["photos.example.com"]
+```
+
+It reports events (total, open), photos by status and their size, guests,
+guestbook messages, the email, webhook and cloud export queues, the photos'
+disk, the last scheduled backup, the version, memory and uptime. Nothing that
+names an event or a person.
+
+## Single sign-on
+
+Sign in with Authentik, Authelia, Keycloak, Google Workspace or any OpenID
+Connect provider. In the provider, create a confidential client with the
+redirect URL `https://<your PUBLIC_URL>/api/admin/oidc/callback` and the
+scopes `openid email profile`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OIDC_ISSUER` | | The provider's issuer URL, e.g. `https://auth.example.com/application/o/guestroll`. Single sign-on is on when the three first variables are set. |
+| `OIDC_CLIENT_ID` | | |
+| `OIDC_CLIENT_SECRET` | | |
+| `OIDC_NAME` | `SSO` | What the button says: *Sign in with Authentik*. |
+| `OIDC_AUTO_CREATE` | `false` | Someone the provider knows but Guestroll doesn't gets an organizer account without events (an owner then gives them some). Off, they're refused until an owner invites them. |
+| `OIDC_LINK_BY_EMAIL` | `false` | A first sign-in links the organizer account with the same verified email. Only for a provider where people can't change their own email: many let them, and still call it verified. Owner accounts are never linked this way. |
+
+Each person links their identity once, from **Settings → Your account →
+Single sign-on**, signed in and typing their password again: that proves they
+hold both. Changing the password unlinks it (relink it afterwards).
+After that, *Sign in with …* signs them in. Password sign-in stays available.
+An account with two-step verification still asks for its code after the
+provider.
 
 ## Uploads
 
