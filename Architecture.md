@@ -77,18 +77,30 @@ Two rules keep this maintainable:
 | `events` | Settings, access-code hash, QR style (JSON), logo version |
 | `photos` | One row per photo: event, guest id, optional name, size, status, download count |
 | `activity` | Append-only log behind every stat (view, upload, download, failed code…) |
-| `settings` | Key/value: admin password hash and its version, SMTP (password sealed), alert choices |
+| `accounts` | Admin accounts: username, password hash, role (`owner` / `organizer`), session version |
+| `account_events` | Which events each organizer manages |
+| `settings` | Key/value: SMTP (password sealed), alert choices, instance email |
 | `share_links` | Gallery links: token, password hash, expiry, downloads switch, views, revocation |
 | `guest_contacts` | Opt-in guest emails, one per guest and event, deleted with the event |
+| `messages` | Guestbook: text, voice note container and size, status. The audio file is `<event-id>/messages/<id>.<ext>` in storage |
+| `webhook_deliveries` | Webhook queue: the notice as JSON, formatted for the service when sent, retried like emails |
 | `outbox` | Email queue: rendered message, state, attempts, next retry, dedupe key |
 
 Guests have no table: a guest is a random id in their cookie. Their name is
 copied onto each photo they send.
 
-Files: `uploads/<event-id>/<photo-id>.{original.jpg,display.webp,thumb.webp}`
-and `uploads/<event-id>/logo.png`.
+Files: `<event-id>/<photo-id>.{original.jpg,display.webp,thumb.webp}` and
+`<event-id>/logo.png`, in `DATA_DIR/uploads` or in an S3 bucket. Both drivers
+implement `StorageDriver` (`src/lib/storage/driver.ts`) and pass the same
+contract test (`tests/integration/storage.test.ts`); the S3 one signs plain
+`fetch` calls (aws4fetch) instead of pulling in the AWS SDK.
 
 ## Choices worth knowing
+
+- **Heavy media work happens in the browser.** Frames and filters are drawn on
+  the guest's phone before upload, and the slideshow video is encoded by the
+  admin's browser (WebCodecs, muxed by mediabunny). The image never ships
+  ffmpeg, its size or its CVEs.
 
 - **Email goes through a queue in SQLite**, drained by an in-process scheduler
   (`src/lib/scheduler.ts`, started from `instrumentation.ts`). An SMTP outage

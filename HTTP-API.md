@@ -26,13 +26,18 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. |
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
-| `POST /api/e/:slug/photos` | multipart, field `photo` | `201 { photo: PhotoDto }` |
+| `POST /api/e/:slug/photos` | multipart, field `photo`, optional `challenge` (a challenge id) | `201 { photo: PhotoDto }`; an unknown challenge is ignored |
 | `GET /api/e/:slug/photos?before=<ms>` | | `{ photos: PhotoDto[], nextCursor }`, the guest's own photos only |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
 | `GET /api/media/:id?v=thumb\|display\|original[&download=1]` | | The image, if the viewer may see it |
 
 | `POST /api/e/:slug/contact` | `{ email }` | `{ email }`. Only on events that collect emails. |
 | `DELETE /api/e/:slug/contact` | | `{ ok }`, the address is deleted |
+
+| `GET /api/e/:slug/messages` | | `{ messages: MessageDto[] }`, the guest's own |
+| `POST /api/e/:slug/messages` | multipart: `text` and/or `audio`, `seconds` | `201 { message }` |
+| `DELETE /api/e/:slug/messages/:id` | | `{ ok }`, the guest's own only |
+| `GET /api/messages/:id/audio[?download=1]` | | The voice note, if the viewer may hear it |
 
 ### Gallery link routes
 
@@ -41,7 +46,8 @@ Authenticated by the `gr_share` cookie, set by `unlock`.
 | Route | Body | Response |
 |---|---|---|
 | `POST /api/g/:token/unlock` | `{ password }` | `{ ok }`, or `invalid_code` |
-| `GET /api/g/:token/photos?before=<ms>` | | `{ photos, nextCursor }`, visible photos only; `403` until unlocked |
+| `GET /api/g/:token/photos?challenge=&before=<ms>` | | `{ photos, nextCursor }`, visible photos only; `403` until unlocked |
+| `GET /api/g/:token/messages?before=` | | `{ messages, nextCursor }`, when the hosts share the guestbook |
 | `GET /api/g/:token/archive` | | Streamed ZIP, if the link allows downloads |
 
 ```ts
@@ -53,19 +59,28 @@ interface PhotoDto {
   status: "visible" | "pending" | "hidden";
   mine: boolean;
   downloads?: number; // admins only
+  favorite?: boolean;  // admins only
+  challengeId: string | null;
   createdAt: number;  // epoch ms
 }
 ```
 
 ## Admin routes
 
-Authenticated by the `gr_admin` cookie.
+Authenticated by the `gr_admin` cookie. Routes under `/api/admin/events/:id`
+answer `404` for events outside an organizer's scope; event creation and
+deletion, accounts and email settings are for owners (`403` otherwise).
 
 | Route | Body | Response |
 |---|---|---|
-| `POST /api/admin/login` | `{ password }` | `{ ok }` |
+| `POST /api/admin/login` | `{ username, password }` | `{ ok }`. Without `username`, the first owner (`ADMIN_USERNAME`). |
 | `POST /api/admin/logout` | | `{ ok }` |
-| `POST /api/admin/password` | `{ current, next }` | `{ ok }` |
+| `POST /api/admin/password` | `{ current, next }` | `{ ok }`, for the signed-in account |
+| `GET /api/admin/me` / `PATCH` | `{ name?, email? }` | `{ account }` |
+| `GET /api/admin/accounts` | | Owners: `{ accounts }` |
+| `POST /api/admin/accounts` | `{ username, role, name?, email?, eventIds?, password? }` | `201 { account, password }`; `password` is the generated one, else `null` |
+| `PATCH /api/admin/accounts/:id` | same fields, or `{ resetPassword: true }` | `{ account, password }` |
+| `DELETE /api/admin/accounts/:id` | | `{ ok }` |
 | `GET /api/admin/events` | | `{ events: EventSummary[] }` |
 | `POST /api/admin/events` | event fields, `name` required | `201 { event }` |
 | `GET /api/admin/events/:id` | | `{ event }` |
@@ -75,12 +90,24 @@ Authenticated by the `gr_admin` cookie.
 | `POST /api/admin/events/:id/logo` | multipart, field `logo` | `{ event }` |
 | `DELETE /api/admin/events/:id/logo` | | `{ event }` |
 | `GET /api/admin/events/:id/qr?format=svg\|png&size=512..4096&download=1` | | The styled QR code |
-| `GET /api/admin/events/:id/photos?status=&before=` | | `{ photos, nextCursor }` |
-| `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
-| `GET /api/admin/events/:id/archive[?all=1]` | | Streamed ZIP; `all=1` includes pending and hidden |
+| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=` | | `{ photos, nextCursor }` |
+| `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
+| `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
+| `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
+| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1]` | | Streamed ZIP; `all=1` includes pending and hidden, `favorites=1` is the visible favorites |
+| `GET /api/admin/webhooks` | | Owners: `{ webhooks, deliveries }` |
+| `POST /api/admin/webhooks` | `{ name, type: "ntfy"\|"discord"\|"slack"\|"json", url, kinds, secret?, enabled? }` | `201 { webhook }` |
+| `PATCH /api/admin/webhooks/:id` / `DELETE` | same fields; empty `url` keeps it | `{ webhook }` / `{ ok }` |
+| `POST /api/admin/webhooks/:id/test` | | `{ ok }`, or `502 { error: "webhook_failed", message }` |
+| `GET /api/admin/backup[?download=1]` | | Owners: `{ files, bytes, storage, retentionDays }`, or the backup ZIP |
+| `POST /api/admin/backup/restore` | the ZIP as the body | `{ ok, manifest }`; `400 { details: { file } }` if refused |
+| `PUT /api/admin/backup/retention` | `{ days }`: 0, or 14 to 3650 | `{ retentionDays }` |
 | `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests |
+| `GET /api/admin/events/:id/messages?status=&before=` | | `{ messages, nextCursor }` |
+| `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
+| `GET /api/admin/events/:id/messages/archive` | | ZIP: `guestbook.txt` and the voice notes |
 | `GET /api/admin/events/:id/shares` | | `{ shares }` |
-| `POST /api/admin/events/:id/shares` | `{ password?, label?, allowDownload?, expiresInDays? }` | `201 { share, password }`; `password` is the generated one, else `null` |
+| `POST /api/admin/events/:id/shares` | `{ password?, label?, allowDownload?, favoritesOnly?, expiresInDays? }` | `201 { share, password }`; `password` is the generated one, else `null` |
 | `DELETE /api/admin/events/:id/shares/:shareId` | | `{ ok }`, revoked |
 | `POST /api/admin/events/:id/end` | | `{ event, result }`; `400` if already ended |
 | `GET /api/admin/mail` | | SMTP settings (never the password), alerts, queue |
@@ -94,7 +121,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
-`galleryLinkDownload`, `galleryMailIncludesPassword`, `qrStyle` (object, see
+`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
 
 ## Health

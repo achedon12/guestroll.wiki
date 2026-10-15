@@ -40,12 +40,48 @@ whatever the settings: this is a design decision, not an option.
 - Unlocking writes the link into a separate encrypted cookie (`gr_share`).
   Access is re-checked on every request, so revoking or expiring a link stops
   it immediately, including for browsers that already opened it.
-- Links see visible photos only. Originals and the ZIP need the link's
-  *downloads* switch. A link never grants uploading.
+- Links see visible photos only, or the visible favorites for a
+  favorites-only link. Originals and the ZIP need the link's *downloads*
+  switch, and a link's ZIP holds what that link shows. A link never grants
+  uploading. Which photos are favorites is never sent to guests or links.
 - Wrong passwords: 10 attempts per minute per IP and link, and a per-link
   ceiling across all IPs.
 - Generated passwords (`xxxx-xxxx-xxxx-xxxx`, ~82 bits) are shown once and
   never stored in clear.
+
+## Backups
+
+- Only owners download or restore backups. A backup holds everything,
+  including password hashes and the generated session secret: store it like
+  the server itself.
+- A restore checks the whole archive before changing anything: the manifest,
+  a real SQLite file, and file names in the shapes the app writes (paths
+  climbing out with `../` are refused). An archive that fails these checks
+  leaves the instance untouched.
+
+## Webhooks
+
+- Only owners manage them. URLs and signing secrets are encrypted at rest
+  (a Discord or Slack webhook URL is a credential) and never sent back to the
+  browser, which only sees a masked hint.
+- Requests are plain `POST`s with a 10-second timeout and no redirects
+  followed. Owners may point them at the local network on purpose (Home
+  Assistant), so treat the owner role as trusted with outbound requests.
+- Notices carry event names, counts and admin links, never photos, guest
+  emails or message audio.
+
+## Guestbook
+
+- Messages are private like photos: a guest reads and hears only their own,
+  the event's admins all of them, gallery links the approved ones and only if
+  the hosts share the guestbook. Voice notes leave the server through
+  `/api/messages/<id>/audio`, checked on every request.
+- Voice notes are identified by their bytes (Ogg/Opus, WebM, MP4/AAC, MP3)
+  and stored as recorded: re-encoding would need ffmpeg in the image. They are
+  only served with an audio type, `no-store`, under a sandboxing CSP. Browser
+  recordings carry no location.
+- 3 MB per note, 500 characters per text, 20 messages per guest and event,
+  10 per minute. The microphone is only requested when a guest taps *Record*.
 
 ## Email
 
@@ -72,12 +108,24 @@ whatever the settings: this is a design decision, not an option.
 
 ## Authentication
 
-- One admin account, password from `ADMIN_PASSWORD` or generated on first
-  start and printed once. There is no public "create the admin" page that a
-  stranger could reach first.
+- The first owner account (`admin`, or `ADMIN_USERNAME`) gets its password
+  from `ADMIN_PASSWORD`, or one generated on first start and printed once.
+  There is no public sign-up page that a stranger could reach first: other
+  accounts are created by an owner, with a generated password shown once.
+- **Owners** manage every event, the accounts, email and instance settings.
+  **Organizers** only reach the events assigned to them, and can't delete them.
+  An event outside an organizer's scope answers `404`, exactly like a missing
+  one, through the admin API and `/api/media` alike. The instance always keeps
+  at least one owner.
+- A wrong username takes as long to refuse as a wrong password (a bcrypt
+  comparison runs either way), so usernames can't be probed by timing.
 - Sessions are encrypted, `HttpOnly`, `SameSite=Lax`, `Secure` in production
-  cookies (iron-session). Changing the password signs out every other session.
-- Every admin page and API route checks the session itself.
+  cookies (iron-session) that carry the account and its session version.
+  Changing or resetting a password signs that account out everywhere;
+  deleting an account ends its sessions at once.
+- Every admin page and API route checks the session itself, and every route
+  under an event id checks the event is in the admin's scope.
+  `tests/unit/routeGuards.test.ts` fails if one is added without the check.
   `tests/routeGuards.test.ts` fails if one is added without the check.
 
 ## Abuse

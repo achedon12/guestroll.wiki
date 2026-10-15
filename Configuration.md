@@ -48,7 +48,8 @@ Each visitor gets, in this order:
 
 | Variable | Default | Description |
 |---|---|---|
-| `ADMIN_PASSWORD` | *(generated)* | Admin password. When set, it wins on every start and can't be changed from the UI. When empty, a password is generated on first start and printed once in the logs; change it in **Admin → Settings**. |
+| `ADMIN_USERNAME` | `admin` | Username of the owner account created on first start. |
+| `ADMIN_PASSWORD` | *(generated)* | Password of that owner account. When set, it wins on every start (and the account stays an owner): it is the way back in if every other password is lost. When empty, a password is generated on first start and printed once in the logs; change it in **Admin → Settings**. Other accounts are created from the admin. |
 | `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
 | `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
@@ -70,6 +71,29 @@ Per minute. Upload limits apply per guest, login limits per client IP.
 | `RATE_LIMIT_UPLOADS_PER_MINUTE` | `30` | Photos one guest can send per minute. |
 | `RATE_LIMIT_LOGIN_PER_MINUTE` | `5` | Admin login attempts per IP. |
 | `RATE_LIMIT_UNLOCK_PER_MINUTE` | `10` | Access-code attempts per guest; three times this value is the ceiling for wrong codes on one event, across all guests. |
+
+## Storage
+
+Photos, logos and voice messages go to a folder under `DATA_DIR` by default.
+Set `STORAGE_DRIVER=s3` to keep them in any S3-compatible bucket instead (AWS
+S3, Backblaze B2, Cloudflare R2, Wasabi, Garage, RustFS, SeaweedFS…). The
+SQLite database always stays in `DATA_DIR`, so keep the volume either way.
+
+| Variable | Default | Description |
+|---|---|---|
+| `STORAGE_DRIVER` | `local` | `local` or `s3`. |
+| `S3_ENDPOINT` | *(none)* | e.g. `https://s3.eu-west-3.amazonaws.com`, `https://<account>.r2.cloudflarestorage.com`, `http://garage:3900`. |
+| `S3_REGION` | `us-east-1` | Region used to sign requests. Most self-hosted servers accept the default. |
+| `S3_BUCKET` | *(none)* | The bucket must exist. Keep it **private**: Guestroll serves every file itself, after checking access. |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | *(none)* | Credentials allowed to read, write, list and delete in the bucket. |
+| `S3_PREFIX` | *(none)* | Folder inside the bucket, to share one bucket between instances. |
+| `S3_FORCE_PATH_STYLE` | `true` | `true` sends `endpoint/bucket/key`; `false` sends `bucket.endpoint/key` (AWS virtual-hosted style). |
+
+At startup Guestroll writes, reads back and deletes a small probe file, and
+logs `[storage] S3 bucket NOT usable` with the reason if that fails. Files are
+never served from the bucket directly, so photos stay private even with a
+bucket on a public endpoint. To move existing photos to a bucket, make a backup
+(Admin → Settings → Backup), switch the driver, then restore it.
 
 ## Email
 
