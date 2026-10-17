@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.5.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.6.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -39,7 +39,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.5.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.6.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 
@@ -54,7 +54,8 @@ Always set `TRUST_PROXY=true` behind a proxy, and **only** then: it makes
 Guestroll read the client IP from `X-Forwarded-For`, which anyone could forge
 without a proxy in front.
 
-Raise the proxy's body size limit above `MAX_UPLOAD_MB` (25 MB by default).
+Raise the proxy's body size limit above `MAX_UPLOAD_MB` (25 MB by default), and
+above `MAX_VIDEO_MB` (200 MB) if your events accept videos.
 
 ### Caddy
 
