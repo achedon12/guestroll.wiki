@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.6.1**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
 
 ## Run locally
 

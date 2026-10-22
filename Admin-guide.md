@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.6.1**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with your account: `admin` and the password from
 `ADMIN_PASSWORD` on a fresh install, or the one an owner gave you. The admin
