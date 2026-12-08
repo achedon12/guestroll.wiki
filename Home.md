@@ -12,7 +12,7 @@ docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
   ghcr.io/achedon12/guestroll:latest
 ```
 
-> This wiki documents Guestroll **v0.8.0**, the latest release. [Older versions](Versions)
+> This wiki documents Guestroll **v0.9.0**, the latest release. [Older versions](Versions)
 
 ## Guide
 

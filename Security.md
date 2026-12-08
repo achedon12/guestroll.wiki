@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.8.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.9.0**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.8.0/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.9.0/SECURITY.md)).
 
 ## What is protected
 
@@ -81,9 +81,14 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   claim an account by setting its email there, and a stolen session can't
   link one to keep a way in. A new password, or an owner resetting the
   account's password or two-step verification, unlinks it. Matching by email is opt-in
-  (`OIDC_LINK_BY_EMAIL`, verified addresses only), never for owners, and never
-  moves an account already linked to another identity.
-- Accounts created by single sign-on get a random password nobody knows.
+  (`OIDC_LINK_BY_EMAIL`): only when the provider says the address is
+  verified **and** it is a confirmed sign-in address here (never one still
+  pending), never for owners, and never moves an account already linked to
+  another identity. An account created by single sign-on gets the provider's
+  address only when it is verified and no other account signs in with it.
+- Accounts created by single sign-on get a random password nobody knows, and
+  are marked as having none: to change their sign-in address, they sign in
+  through the provider again (within 10 minutes) instead of typing one.
   Guestroll's own two-step verification still applies after the provider.
 
 ## Cloud export
@@ -150,6 +155,75 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   The app only asks it for the version GitHub announced, after a backup.
 - A new version that doesn't pass its health check is replaced by the previous
   container automatically.
+
+## Anonymous statistics
+
+**On by default**, with an off switch: new instances and upgraded ones send
+them without any action, until an owner turns **Share anonymous statistics**
+off in **Admin → Settings → System** or `ANONYMOUS_STATS=false` is set
+([Configuration](Configuration#anonymous-statistics)). The server says so
+at startup with one log line:
+
+```
+[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off
+```
+
+and the dashboard tells owners once, at their first visit to it on this
+version (not on an event's day or while uploads close within 24 hours: then at
+the next visit after), with **See the details**, **Turn off** and **OK**. An
+owner's "off" is stored for good: restarts and later upgrades don't turn it
+back on. Never in a public demo, and off by default outside production
+(`npm run dev`, tests, scripts) unless `ANONYMOUS_STATS=true`.
+
+**What is sent**, at most once a day, by the server (never by a browser):
+
+```http
+POST https://stats.leoderoin.fr/v1/ping
+Content-Type: application/json
+User-Agent: guestroll/0.9.0
+
+{"instance":"0b7e3c1a-5d2f-4c8e-9a41-6f2d8b9e0c13","version":"0.9.0","arch":"amd64"}
+```
+
+- `instance`: a random UUID v4, made at the first start with sharing on (or
+  when it is turned back on) and stored in the instance's settings. It is not
+  derived from anything (no host name, address, secret or network card).
+  Turning sharing off deletes it; turning it on again makes a new one, which
+  can't be linked to the old.
+- `version`: the Guestroll version.
+- `arch`: `amd64`, `arm64` or `other`.
+
+Nothing else: no count of events, photos, guests or accounts, no address or
+domain, no name, no email, no setting. The `User-Agent` is fixed, so the
+runtime's own isn't sent either. Besides these, the request only carries the
+standard headers every HTTP client adds (`Host`, `Content-Length`, `Accept`,
+`Accept-Encoding`…), nothing about the instance. The System settings show the
+method, address, headers above and body as sent, with the instance's real
+identifier once there is one.
+
+**When**: at a random moment of each UTC day, from the scheduler. The first
+one goes out on the scheduler's first run at or after a random moment within
+30 seconds of start, so within about a minute (the same after turning it back
+on). The request gives up after 5 seconds and doesn't follow redirects; a
+failure only writes one `[stats]` line at debug level (`console.debug`, at
+most once a day) and is not retried before the next day. Nothing waits for
+it.
+
+**What the receiving service stores**: it is run by Guestroll's maintainer
+and keeps the identifier, the version, the processor type and the day of each
+ping, for 400 days. The IP address the request comes from is not stored. It
+is used to count instances and versions, nothing else. With `STATS_URL`
+pointing elsewhere, what is kept is up to whoever runs that service.
+
+**To stop**: turn the switch off, or click **Turn off** on the dashboard's
+notice (the identifier is deleted at once, and the choice is remembered
+across restarts and upgrades), or set `ANONYMOUS_STATS=false`, which also
+deletes an identifier stored earlier and locks the switch. To stop before the
+first ping of a new or upgraded instance, set the variable before starting
+it. This deletes the identifier on the instance only: pings already received
+stay on the receiving service until their 400 days are over, and the
+instance can't delete them. They can't be tied to a new identifier
+made later. `STATS_URL` points the statistics at another receiver.
 
 ## Backups
 
@@ -275,8 +349,35 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 
 ## Authentication
 
+- People sign in with an **email address** and a password. Addresses are
+  stored trimmed and lowercase, one account per address (a unique index).
+  An account made before sign-in moved to the email keeps signing in with its
+  username only while it has no address; usernames can't contain `@`, so the
+  two never collide.
+- **Sign-in addresses are proven.** An address becomes a sign-in address only
+  when it was set by someone trusted (the operator through `ADMIN_EMAIL` or
+  before the upgrade, an owner in **Team**, an invitation sent to it and
+  accepted) or when its owner opened a link sent to it. Changing your own
+  address:
+  - asks for your current password, for every account that has one (linked to
+    single sign-on or not), so a stolen session alone can't move the account
+    to an attacker's address. An account created by single sign-on has no
+    password of its own (it is marked as such): it must have signed in
+    through its provider in the last 10 minutes instead;
+  - with email set up, keeps the new address **pending** and sends it a
+    single-use link, valid 24 hours, whose token is stored hashed (sha256)
+    and compared in constant time; the current address is told a change was
+    asked. At most 5 such links per account per hour. The link opens a page
+    with a button: a mail scanner opening it confirms nothing;
+  - without email, an organizer asks an owner (who sets it in **Team**); an
+    owner sets their own, after their password;
+  - in the demo, never.
+- A pending address signs nothing in, doesn't stop anyone else from using or
+  being invited at it, and is never used to link or create a single sign-on
+  account. So nobody can claim someone else's address ahead of them.
 - The first owner account (`admin`, or `ADMIN_USERNAME`) gets its password
-  from `ADMIN_PASSWORD`, or one generated on first start and printed once.
+  from `ADMIN_PASSWORD`, or one generated on first start and printed once,
+  and its sign-in address from `ADMIN_EMAIL` while it has none.
   There is no public sign-up page that a stranger could reach first: other
   accounts are created by an owner, with a generated password shown once.
 - **Owners** manage every event, the accounts, email and instance settings.
@@ -291,8 +392,9 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   minutes. Ten single-use recovery codes (stored hashed) cover a lost phone;
   an owner can also reset another account's verification. Turning it off
   takes the password and a code.
-- A wrong username takes as long to refuse as a wrong password (a bcrypt
-  comparison runs either way), so usernames can't be probed by timing.
+- An unknown email gets the same answer as a wrong password (*Wrong email or
+  password*), and takes as long (a bcrypt comparison runs either way), so
+  addresses can't be probed by the answer or by timing.
 - Sessions are encrypted, `HttpOnly`, `SameSite=Lax`, `Secure` in production
   cookies (iron-session) that carry the account and its session version.
   Changing or resetting a password signs that account out everywhere;
@@ -305,7 +407,7 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 
 | Limit | Default |
 |---|---|
-| Admin login | 5 wrong passwords per minute per address and username, 30 wrong passwords per minute per address, 30 attempts per minute per address (behind `TRUST_PROXY`) |
+| Admin login | 5 wrong passwords per minute per address and email (or username; any case and spaces count as one), 30 wrong passwords per minute per address, 30 attempts per minute per address (behind `TRUST_PROXY`) |
 | Access code | 10 attempts per minute per guest, 30 wrong codes per minute per event, in-flight guesses included |
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
@@ -317,7 +419,7 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 Wrong codes and passwords are counted before they are checked, then given back
 when they turn out right: a burst of parallel guesses all counts. A successful
 sign-in only clears the limits of the account that signed in. There is no
-ceiling per username across addresses: anyone could then lock a known account
+ceiling per email across addresses: anyone could then lock a known account
 out from anywhere.
 
 Without `TRUST_PROXY`, every client looks like the same address to the app, so
@@ -357,7 +459,9 @@ stay `unsafe-inline` (React writes `style` attributes; a style can't run code).
 Served images, voice notes and SVG files carry their own sandboxing policy. By
 default the app loads nothing from third parties: no CDN, no fonts or
 analytics from elsewhere. The one exception is the instance's own analytics,
-when its admins turn them on (below).
+when its admins turn them on (below). The
+[anonymous statistics](#anonymous-statistics) are sent by the server and
+don't change the pages' policy.
 
 ## Web analytics
 

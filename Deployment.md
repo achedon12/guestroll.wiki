@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.8.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.9.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -28,6 +28,7 @@ services:
       - "127.0.0.1:3000:3000" # only reachable through the reverse proxy
     environment:
       PUBLIC_URL: https://photos.example.com
+      ADMIN_EMAIL: you@example.com # what you sign in with
       ADMIN_PASSWORD: ${GUESTROLL_ADMIN_PASSWORD}
       TRUST_PROXY: "true"
     volumes:
@@ -39,7 +40,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.8.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.9.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 
@@ -139,14 +140,15 @@ Run it under systemd or another supervisor, as an unprivileged user that owns `D
 - On first start it seeds three events (a wedding with challenges, a
   guestbook, favorites, frames and a mosaic wall; a birthday with moderation;
   a conference) with generated photos, messages and a gallery link.
-- A shared owner account, `demo` / `guestroll-demo`, is shown on the login
+- A shared owner account, `demo@example.com` / `guestroll-demo`, is shown on the login
   page and in a banner on every page, with the gallery link's password.
 - Everything is reset on `DEMO_RESET_CRON` (every night at 4:00 UTC): visitors'
   events, photos and accounts are gone, the seed runs again.
 - Nothing leaves the instance: emails and webhooks stay queued, the update
-  check is off, and email, webhook, backup, update, password, two-step and
-  account settings answer `403`. `ADMIN_PASSWORD` remains the operator's own
-  `admin` account.
+  check and the anonymous statistics are off, and email, webhook, backup,
+  update, password, two-step and account settings answer `403` (the demo
+  account's email can't change either). `ADMIN_PASSWORD` remains the
+  operator's own `admin` account.
 
 ## Backups
 
@@ -186,6 +188,13 @@ Copying the folder while the container is stopped works just as well.
 Guestroll checks GitHub for new releases every 12 hours. When one is out, the
 owners get an email (and the webhooks subscribed to *A new version is
 available*), and **Admin → Settings → System** shows its release notes.
+
+From 0.9.0 on, the instance also sends [anonymous
+statistics](Security#anonymous-statistics) once a day (a random identifier,
+the version and the processor type), on by default and after upgrading too:
+the log says so at startup with a `[stats]` line. Set `ANONYMOUS_STATS=false`
+before upgrading to send nothing at all, or turn them off afterwards in
+**Admin → Settings → System**.
 
 ### From the admin, in one click
 
