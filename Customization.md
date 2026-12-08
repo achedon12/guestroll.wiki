@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
 
 Most things are configurable from the admin: colors, logo, QR code design,
 capture mode, language. This page is about changing the code itself.
@@ -78,6 +78,22 @@ export function CountdownCapture({ onFiles, disabled }: CaptureProps) {
 open the camera from a user gesture, so a countdown that calls `camera.open()`
 from a timer works on Android but is blocked by iOS Safari: in production,
 open the camera first and count down on screen instead.
+
+Give a camera input one kind, `accept: "photos"` (the default) or `"videos"`.
+Chrome for Android only opens the camera when every accepted type is an image,
+or every one a video: with `"media"` it shows the photo library instead, so keep
+`"media"` for library pickers (in development, `useFileInput` warns in the
+console when a camera input takes both). For `"videos"`, Chrome does this from
+version 132: older Chromium-based browsers may still show the library there,
+unless they already have the camera permission.
+
+For a camera that is already open when the page loads, see `LiveCameraCapture`
+(used when an event turns on *Open the camera on arrival*): a `getUserMedia`
+preview, a shutter that draws the frame to a canvas and hands the JPEG to
+`onFiles()`, and the mode's registry component as the fallback. Its decisions
+(when to start, what each error means) are plain functions in
+`capture/liveCamera.ts`. With that setting on, the live camera replaces the
+registry component of the *camera* and *both* modes until it falls back.
 
 ### Wire it in
 

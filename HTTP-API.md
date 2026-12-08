@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
 
 The routes the interface uses. They're stable within a major version, but they
 exist for the UI, not as a public integration API.
@@ -118,7 +118,9 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/spots` | `{ label }` (1 to 40 characters, up to 100 places) | `201 { spot }` |
 | `PATCH /api/admin/events/:id/spots/:spotId` | `{ label }` | `{ spot }` |
 | `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
-| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=` | | `{ photos, nextCursor }` |
+| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=&beforeId=` | | `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
+| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, blurry, duplicates } }` for the challenge and spot given. The first page (no `before`) carries `counts` too |
+| `GET /api/admin/events/:id/photos?…&ids=1` | | `{ ids, pendingVideos }`: every id the filter matches (5000 at most), and those of pending videos among them, for selecting a whole filter |
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
@@ -127,14 +129,14 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/webhooks` | `{ name, type: "ntfy"\|"discord"\|"slack"\|"json", url, kinds, secret?, enabled? }` | `201 { webhook }` |
 | `PATCH /api/admin/webhooks/:id` / `DELETE` | same fields; empty `url` keeps it | `{ webhook }` / `{ ok }` |
 | `POST /api/admin/webhooks/:id/test` | | `{ ok }`, or `502 { error: "webhook_failed", message }` |
-| `GET /api/admin/backup[?download=1]` | | Owners: `{ files, bytes, storage, retentionDays }`, or the backup ZIP |
+| `GET /api/admin/backup[?download=1\|?light=1]` | | Owners: `{ files, bytes, estimated, storage, retentionDays, schedule, scheduleFromEnv, target, lastRun, nextRun, stored }`, or the backup ZIP. `files` and `bytes` list the whole storage; with `?light=1` they're estimated from the database instead (`estimated: true`: originals and voice notes), which skips that listing |
 | `POST /api/admin/backup/restore` | the ZIP as the body | `{ ok, manifest }`; `400 { details: { file } }` if refused |
 | `PUT /api/admin/backup/retention` | `{ days }`: 0, or 14 to 3650 | `{ retentionDays }` |
 | `GET /api/admin/updates` | | Owners: `{ current, latest, available, checkEnabled, history, updater }` |
 | `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
 | `POST /api/admin/updates/apply` | `{ version, skipBackup? }` (the available version only) | `202 { job, backup }`; `409/502` if the backup or the updater fails |
 | `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests |
-| `GET /api/admin/events/:id/messages?status=&before=` | | `{ messages, nextCursor }` |
+| `GET /api/admin/events/:id/messages?status=&before=&beforeId=` | | `{ messages, nextCursor, nextCursorId }`, paged like photos |
 | `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
 | `GET /api/admin/events/:id/messages/archive` | | ZIP: `guestbook.txt` and the voice notes |
 | `GET /api/admin/events/:id/shares` | | `{ shares }` |
@@ -152,8 +154,18 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
-`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `qrStyle` (object, see
+`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
+
+Downloads: `archive`, `album` and `backup?download=1` take an optional
+`dl=<token>` (8 to 40 letters or digits). The response then sets the cookie
+`gr_dl_<token>`, readable by scripts: `ok` when the file starts, or the error
+code (`unauthorized`, `not_found`, `rate_limited`…) when it is refused. A
+refusal is then answered `204 No Content`, so the browser saves nothing; without
+`dl` it keeps its usual status and JSON body. With `dl`, an archive with no
+photos is refused (`not_found`) instead of sent empty. The admin uses it to say
+a download is being prepared and to report a refusal; the file itself is
+unchanged.
 
 ## Health
 

@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with your account: `admin` and the password from
 `ADMIN_PASSWORD` on a fresh install, or the one an owner gave you. The admin
@@ -6,10 +6,16 @@ works on a phone, but it's most comfortable on a laptop.
 
 ## Dashboard
 
-Totals across every event: photos, guests who sent at least one photo, page
-views, downloads, storage used and photos waiting for approval. Below: uploads
-per day over the last 30 days, the five most active photographers, and the
-latest events.
+**Needs attention** comes first, when something does: events with photos
+waiting for approval (each count opens them), events whose uploads close within
+24 hours, and events happening today.
+
+Then totals across every event: photos, guests who sent at least one photo,
+page views, downloads, storage used and photos waiting for approval (a link to
+the first event with some). Below: uploads per day over the last 30 days, the
+five most active photographers, and the latest events. On a phone, the latest
+events come before the figures. Views and downloads on the dashboard can lag
+by up to 30 seconds; pending photos are always current.
 
 ## Events
 
@@ -23,16 +29,29 @@ The contact sheet of everything guests sent, newest first.
 
 - Filter by **All**, **Pending**, **Visible**, **Hidden** or **Favorites**, by
   challenge when the event has some, and by place when it has QR codes per table.
+  Each filter shows how many photos it holds.
 - **Blurry** and **Duplicates** list what the server spotted from the pixels:
   photos much less sharp than the rest of the event, and photos that repeat an
   earlier one (a burst, the same shot sent twice; the first of a series isn't
   marked). A small icon flags them on every view. They're hints: nothing is
   hidden or deleted without you. Photos sent before this version are analysed
   in the background, a few at a time.
-- Tap photos to select them, then **Approve**, **Hide**, **Favorite**,
-  **Unfavorite** or **Delete** from the bar at the bottom. Hidden photos disappear for the guest who took them too,
-  and leave the live wall; deleted photos are removed from disk.
-- **Download ZIP** gets every visible photo at full resolution, named
+- Tap photos to select them (shift-click selects a range), then **Approve**,
+  **Hide**, **Favorite**, **Unfavorite** or **Delete** from the bar at the
+  bottom. **Select all** takes every photo of the filter, loaded or not, up to
+  5,000 (past that, the button reads **Select the first 5,000** and says so).
+  Hidden photos disappear for the guest who took them too, and leave the live
+  wall; deleted photos are removed from disk. Delete asks first; hiding
+  visible photos and favorites can be undone from the notice.
+- The ⤢ button on a photo (or a double-click, or Enter) reviews it full size, one at a
+  time: **A** approves, **H** hides, **F** marks a favorite, **Delete**
+  deletes (after confirming), ← and → move. After an action, the next photo
+  comes up. Results and **Undo** show inside the review.
+- On the sheet, the arrow keys move between photos, Space or **X** selects,
+  and the same letters act on the selection (nothing selected: they do nothing,
+  so a stray key changes no photo; Delete still asks first), with Escape to
+  clear it. **Keyboard shortcuts** under the filters lists them.
+- **Download** → **Download ZIP** gets every visible photo at full resolution, named
   `0001-camille-1a2b3c4d.jpg` so they sort in the order they were taken.
   The archive streams, so even a multi-gigabyte album starts downloading
   immediately.
@@ -60,16 +79,40 @@ written for you). The end-of-event summary counts them.
 
 ### Stats
 
-Uploads per hour over the event (a party lasts a night, so hours are the
-useful unit), page views, downloads, wrong access codes, top photographers,
-and photos per challenge.
+Uploads over the event, page views, downloads, wrong access codes, top
+photographers, and photos per challenge. The chart runs from the first upload
+to the last: per hour when that fits in 72 hours (a party lasts a night, so
+hours are the useful unit), per day otherwise, over the last 90 days of
+uploads at most. Views that keep coming after the event count in the totals,
+not in the chart. **Show as a table** lists the same numbers.
 
 ### QR & sharing
+
+The tab follows the event's life, in four sections: **Invite guests** (the
+link, the QR codes, the poster, the photo booth), **During the event** (the
+live wall, ending the event), **After the event** (gallery links, the ZIP, the
+printable album, the slideshow video, sending to the cloud) and **Careful**
+(a new link). An outline beside the page jumps between them; on a phone or a
+tablet, a *Jump to* picker under the top bar does the same. Once the event has
+ended, *After the event* comes first the next time you open the tab; ending it
+from here keeps the page as it is, with the result (and the gallery password,
+shown only this once) in view.
+
+Downloads that take a while (the ZIP, the printable album, a backup) say
+they're preparing, then *Download started* once the file comes. The button
+can't be pressed again in between, so a double click never makes the server
+render the album twice. If the server refuses (no photos, another album being
+made, your session ended), the reason shows under the button and nothing is
+saved. If nothing comes after 45 seconds (10 minutes for a backup, which is
+gathered before it starts), the button frees itself: if no file arrived, try
+again.
 
 - **Guest link**: the address behind the QR code, to paste in a message.
 - **QR code design**: presets, colors, dot and corner shapes, margin, a logo in
   the middle and a caption. The preview is the exact file you download, as PNG
-  (512 to 4096 px) or SVG. Remember to **Save** before downloading.
+  (512 to 4096 px) or SVG. Remember to **Save design** before downloading: the
+  button then reads *Design saved* until the next change. On a phone or a
+  tablet the controls fold behind **Customize the design**.
 - **QR codes per table**: one code per table or place ("Table 5", "Dance
   floor"), with the same design and the place's name as its caption. Photos sent
   after scanning one are tagged with it: the *Photos* tab filters by place and
@@ -83,6 +126,9 @@ and photos per challenge.
   per-guest limit, and needs HTTPS for the camera. *New link* replaces it (the
   booth set up with the old one stops), *Turn off* disables it.
 - **Printable poster**: an A4 card with the event name, date and QR code.
+- **All the photos**: one ZIP at full size, of the visible photos, the
+  favorites, or everything including pending and hidden photos. The same
+  archive as the *Download* menu of the *Photos* tab.
 - **Printable album**: a PDF to send to a printer, with a cover (name, date,
   logo, number of photos), then the visible photos (or the favorites) in the
   order they were taken, 1, 2 or 4 per A4 page, each credited to the guest who
@@ -117,6 +163,19 @@ and photos per challenge.
 
 ### Settings
 
+The outline beside the form jumps between sections; on a phone, the *Jump to*
+picker under the top bar does. A value the event can't take (a one-letter name,
+a 3-character access code) is pointed out before anything is sent: the field
+says why in your language and takes the focus, and the save bar counts the
+fields left to fix (*2 fields need attention*, a button that leads to the
+first).
+
+Leaving a form with unsaved changes asks first, here and in every settings
+page: another tab, the top bar, the settings menu or signing out opens *Leave
+without saving?* (**Stay** or **Discard changes**). Closing or reloading the
+browser tab gets the browser's own warning. The browser's back button isn't
+caught: save before using it.
+
 | Section | Setting | What it does |
 |---|---|---|
 | Event | Name, welcome message, date, accent color | What guests see at the top of their page. The color tints the camera and the buttons; the text on it adjusts automatically. |
@@ -126,6 +185,7 @@ and photos per challenge.
 | | Capture mode | Camera only (the default), library only, or both. |
 | | Photos per guest | 0 for no limit. Guests see a counter of photos left. |
 | | Accept videos | Off by default. Guests can then film or pick short clips (60 seconds and 200 MB at most, see `MAX_VIDEO_SECONDS` and `MAX_VIDEO_MB`), which count toward their photo limit. Videos are kept as filmed: each one weighs as much as dozens of photos. With moderation on, watch each pending video (▶ on its tile) before approving it: approving a selection skips the ones you haven't watched. |
+| | Open the camera on arrival | Off by default. See [Camera on arrival](#camera-on-arrival) below. Not shown in library-only mode. |
 | | Moderation | Publish immediately and hide later, or approve each photo first. |
 | Guests | Album language | Automatic (each guest's phone) or one fixed language. Guests can still switch. |
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
@@ -141,6 +201,46 @@ and photos per challenge.
 | | Guests can download the photos from the link | Off: the link shows photos but not originals or the ZIP. |
 | | Only send the favorites | The link shows the photos you starred instead of the whole album. Star them before the event ends. |
 | | Put the password in the email | Off: guests get the link only, and the password reaches you (summary email and the *End the event* card) so you can pass it on yourself. A forwarded email then isn't enough. |
+
+#### Camera on arrival
+
+Browsers only open the phone's camera app when the guest taps something, so
+by default guests land on the event page and tap the shutter to open it. With
+**Open the camera on arrival**, the page shows the camera itself as soon as it
+opens: a live picture, a big shutter, and a button to switch between the back
+and front cameras. The browser asks once for camera access (Chrome remembers
+the answer; Safari on iPhone may ask again on a later visit).
+
+| | Phone's camera app (off, the default) | Camera on arrival (on) |
+|---|---|---|
+| After scanning | One tap on the shutter | The camera is already there |
+| Photo quality | The phone's best: full resolution, HDR, night mode, zoom, flash, tap to focus | A frame of the live picture, cropped to the 3:4 preview: up to about 3200 px on the long side when the phone allows (often 1920 or less), no flash or night mode |
+| Permission prompt | None | Once, on arrival |
+| Videos | Recorded by the camera app | Recorded by the camera app (the **Record a video** button stays) |
+
+Photos taken in the page go through the same road as the others: filter,
+frame, compression, the per-guest limit and challenges, and no location data
+(a picture drawn in the page has none to begin with). The photo is what the
+preview showed: always a portrait 3:4, even with the phone held sideways
+(the camera app takes landscape photos too). With the front camera the preview is mirrored,
+like a mirror, but the photo is not, as in the phones' own camera apps, so
+text reads the right way. Nothing from the camera is sent until the guest
+presses the shutter, and a page opened in a background tab waits to be shown
+before it opens the camera.
+
+Guests are never stuck with it. A **Use the camera app** button is always under
+the shutter, and the choice is remembered on that phone. The page falls back to
+the camera app on its own, saying why, when the guest refuses camera access,
+when another app holds the camera, on browsers that can't show a camera in a
+page (some in-app browsers, very old ones), and when the site isn't on
+**HTTPS** (an address like `http://192.168.1.20:3000` on the local network:
+browsers only open cameras on HTTPS or `localhost`). The camera is released
+whenever the guest switches apps, locks the phone or leaves the page. The
+**Choose from library** button stays in *Camera and library* mode.
+
+Turn it on when getting the camera up fast matters more than every photo's
+sharpness, a party where guests shoot quickly. Leave it off for an event where
+guests take fewer, better photos, or to avoid any permission prompt.
 
 ### Gallery links
 
@@ -260,6 +360,14 @@ ends their access at once. The last owner can't be demoted or deleted.
   applied. A line under the navigation tells owners when a version is out.
 - **About**: version, default language, photo storage, largest photo
   accepted, public address and time zone of the instance.
+- **Support the project**: Guestroll has no paid plan and no ads; these
+  buttons lead to its Ko-fi, PayPal and GitHub Sponsors pages. The same links
+  sit in the footer of every admin page. Once an event is over with at least
+  20 photos and every photo is moderated, a small card may suggest it at the
+  end of the page: **Later** hides it for
+  14 days, **Don't show again** for good. The instance's host can remove all
+  of it with `SUPPORT_LINKS=off` (see
+  [Configuration](Configuration#support-links-in-the-admin)).
 
 Event emails (summaries, photos waiting for approval) go to the instance
 address in **Email** and to every account managing the event that set an

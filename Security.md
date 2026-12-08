@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.6.2/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.7.0/SECURITY.md)).
 
 ## What is protected
 
@@ -187,8 +187,9 @@ links unchanged.
   it is a new guest every time. What holds then is the per-event and per-address
   limits below; a memory budget for uploads being received, counted in bytes
   as they arrive (a connection trickling its upload in costs next to nothing,
-  a burst of fast ones is asked to retry); at most 3 images decoded at once
-  with 12 waiting; and a refusal once the disk has less than 512 MB free.
+  a burst of fast ones is asked to retry); by default at most 3 images decoded
+  at once with 12 waiting (`IMAGE_QUEUE_CONCURRENCY`, at most 8, and
+  `IMAGE_QUEUE_WAITING`, at most 100); and a refusal once the disk has less than 512 MB free.
   Guests' phones retry a busy server on their own.
 - **Videos** (only for events that accept them) are not re-encoded: the server
   has no decoder, and a video keeps its metadata, the phone's location
@@ -264,7 +265,9 @@ Every state-changing request (admin and guest) must carry a matching `Origin`
 header, on top of `SameSite` cookies. The app sets `X-Frame-Options: DENY`,
 `X-Content-Type-Options: nosniff`, a strict `Referrer-Policy`, and a
 `Permissions-Policy` that allows the camera and microphone only for the app
-itself. When `PUBLIC_URL` is `https://`, pages also send
+itself. With *Open the camera on arrival*, the live picture stays in the page:
+the only frame that leaves the phone is the photo the guest takes, and the
+camera is released as soon as the page is hidden or left. When `PUBLIC_URL` is `https://`, pages also send
 `Strict-Transport-Security` (one year, without subdomains).
 
 Every page carries a **Content-Security-Policy** with a fresh nonce

@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -39,7 +39,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.6.2/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.7.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 
@@ -56,6 +56,13 @@ without a proxy in front.
 
 Raise the proxy's body size limit above `MAX_UPLOAD_MB` (25 MB by default), and
 above `MAX_VIDEO_MB` (200 MB) if your events accept videos.
+
+Guestroll keeps idle connections from the proxy open for 130 seconds
+(`KEEP_ALIVE_TIMEOUT`, in milliseconds), longer than nginx (60 s), Traefik
+(90 s) and Caddy (2 min) keep them on their side. Node.js alone closes them
+after 5 seconds: a proxy that reuses one just as it closes answers `502`, and
+under a burst of uploads a guest can lose a photo. If your proxy keeps idle
+connections longer than 130 seconds, raise `KEEP_ALIVE_TIMEOUT` above it.
 
 ### Caddy
 
@@ -101,6 +108,13 @@ server {
 }
 ```
 
+An upload waiting for a processing slot gets no answer until its photo is
+processed, and nginx gives up after `proxy_read_timeout` (60 s by default) with
+a `504`: the phone then sends the photo again. The defaults stay far below it;
+if you raise `IMAGE_QUEUE_WAITING`, keep the wait estimated in the
+[configuration](Configuration) well under it, or raise
+`proxy_read_timeout` too. Traefik and Caddy set no such timeout by default.
+
 ## Without Docker
 
 ```bash
@@ -109,8 +123,11 @@ npm ci
 npm run build
 cp -r .next/static .next/standalone/.next/ && cp -r drizzle .next/standalone/
 cd .next/standalone
-DATA_DIR=/var/lib/guestroll ADMIN_PASSWORD=… PUBLIC_URL=… node server.js
+DATA_DIR=/var/lib/guestroll ADMIN_PASSWORD=… PUBLIC_URL=… KEEP_ALIVE_TIMEOUT=130000 node server.js
 ```
+
+`npm start` does the copies above and sets `KEEP_ALIVE_TIMEOUT` itself; started
+with `node server.js`, set it yourself as above.
 
 Run it under systemd or another supervisor, as an unprivileged user that owns `DATA_DIR`.
 

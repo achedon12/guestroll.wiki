@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.6.2**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
 
 Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in
-[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.6.2/.env.example).
+[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.7.0/.env.example).
 
 Invalid values stop the server at startup with a message naming the variable,
 instead of running with a silent fallback.
@@ -19,6 +19,7 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `HOST_BIND` | `0.0.0.0` | Compose only: host interface to publish on. `127.0.0.1` keeps Guestroll reachable only through a local reverse proxy. |
 | `DATA_PATH` | `guestroll-data` | Compose only: named volume or host path mounted on `/data`. |
 | `PUID` / `PGID` | `1001` | User and group that own the data folder and run the server. Match your host user for bind mounts. |
+| `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds an idle connection stays open, read by Next's `server.js`. Keep it above your reverse proxy's idle timeout, or it answers `502` now and then (see [Deployment](Deployment#https-and-reverse-proxies)). Empty, `0`, negative or non-numeric values fall back to Node.js's 5 seconds. |
 | `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), e.g. `Europe/Paris`. |
 | `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:latest` | Compose only: image to run. Pin a version in production. |
 | `CONTAINER_NAME` | `guestroll` | Compose only: lets you run several instances side by side. |
@@ -30,6 +31,53 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `APP_NAME` | `Guestroll` | Shown in page titles, the admin header and social cards. |
 | `PUBLIC_URL` | *(request host)* | Public origin encoded in QR codes and social cards, e.g. `https://photos.example.com`. Set it: behind a proxy, the request host may be an internal name. |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Where the SQLite database and photos live. |
+
+## Home page
+
+What the instance's root URL shows. Guests never land there: their QR code
+opens `/e/…`. Neither version reads the database, so no event, name or count
+of the instance ever shows on it.
+
+| Variable | Default | Description |
+|---|---|---|
+| `HOME_PAGE` | `showcase` | `showcase` presents Guestroll with screenshots, how it works, its features and the install command, and leads to `/admin`. `minimal` shows only the instance name, one line and a button to the admin. Any other value logs a warning and shows `showcase`: a typo here doesn't stop the server. |
+| `SUPPORT_LINKS` | `on` | Links to support the Guestroll project (Ko-fi, PayPal, GitHub Sponsors): on the showcase home page (a block near the end and one link in the footer) and in the admin (see [below](#support-links-in-the-admin)). Never on a guest's page, the booth, the gallery or the wall. `off` removes them everywhere, admin included. |
+| `SUPPORT_KOFI_URL` | `https://ko-fi.com/achedon12` | The Ko-fi page linked. Empty removes this link. |
+| `SUPPORT_PAYPAL_URL` | `https://www.paypal.me/achedon12` | The PayPal page linked (`paypal.me/<name>` or `www.paypal.com/paypalme/<name>`). Empty removes this link. |
+| `SUPPORT_GITHUB_URL` | `https://github.com/sponsors/achedon12` | The GitHub Sponsors page linked (`github.com/sponsors/…` only). Empty removes this link. |
+
+A support URL is only used when it is the `https` address of an account page:
+`ko-fi.com/<name>`, `paypal.me/<name>` (or `www.paypal.me`),
+`www.paypal.com/paypalme/<name>`, `github.com/sponsors/<name>`, without a user
+name, password, port, query or fragment. Anything else (`http:`, `javascript:`,
+another site, another page of these sites) is ignored and that link disappears.
+This catches typos; it is not a protection against whoever can change the
+server's environment. The links are plain: nothing from these platforms loads
+with the page.
+
+### Support links in the admin
+
+The same links, read from the same variables, show in the admin in three
+places, and nowhere else:
+
+- a quiet footer line under every page of the admin, for owners and
+  organizers alike;
+- a **Support the project** section under *Settings → System* (owners);
+- one card, at most one per page, at the end of the page, for owners only,
+  once an event is over with at least 20 visible photos and no photo waits
+  for approval anywhere on the instance (ended events included): on that
+  event's *QR & sharing* tab, and on the dashboard when it is one of the
+  recent events and nothing needs attention. An event still running never
+  brings it, however many photos it has. **Later** hides it for 14 days,
+  **Don't show again** for good; both are remembered by the browser (local
+  storage, in every tab at once), and a browser that refuses local storage
+  never shows it.
+
+Never in demo mode (`DEMO_MODE`: the data is seeded and a visitor has not used
+anything yet), never to organizers (the owner let them in for their party),
+never in a dialog, while photos wait for approval, on the live wall, the
+poster or the sign-in page. Nothing is counted or tracked, and nothing loads
+from the platforms. `SUPPORT_LINKS=off` removes all of it.
 
 ## Languages
 
@@ -111,6 +159,8 @@ provider.
 |---|---|---|
 | `MAX_UPLOAD_MB` | `25` | Largest accepted photo. Phones resize before sending, so most uploads weigh 1–4 MB. Raise your reverse proxy's body limit above this. |
 | `MAX_IMAGE_MEGAPIXELS` | `80` | Images above this are refused before decoding, which protects memory from "decompression bombs". |
+| `IMAGE_QUEUE_CONCURRENCY` | `3` | Images decoded and re-encoded at once, from 1 to 8. Each can take a few hundred MB for a large photo, outside the upload memory budget: raise it only with memory and CPU cores to spare. |
+| `IMAGE_QUEUE_WAITING` | `12` | Uploads that may wait for a processing slot, from 0 to 100. One more gets a 429 and the phone sends the photo again a few seconds later; `0` means no waiting room, so every upload past the running ones gets a 429. The last one in line waits roughly `(concurrency + waiting) / concurrency` × the time per photo (about 1.15 s for a 3200 px photo on 2 vCPU, more for large ones). Keep that well under your reverse proxy's read timeout (nginx's `proxy_read_timeout`, 60 s by default): past it the phone gets a 504, sends the photo again, and it may be stored twice. |
 | `MAX_VIDEO_MB` | `200` | Largest accepted video, for events that take videos. Videos are kept as filmed, never re-encoded: a phone films about 2 MB a second in 1080p, 6 in 4K. Raise your reverse proxy's body limit above this too. |
 | `MAX_VIDEO_SECONDS` | `60` | Longest accepted video. Checked on the phone before sending, and again by the server. |
 | `DEFAULT_CAPTURE_MODE` | `camera` | Capture mode preselected for new events: `camera`, `picker` or `both`. |
@@ -147,6 +197,15 @@ logs `[storage] S3 bucket NOT usable` with the reason if that fails. Files are
 never served from the bucket directly, so photos stay private even with a
 bucket on a public endpoint. To move existing photos to a bucket, make a backup
 (Admin → Settings → Data), switch the driver, then restore it.
+
+When a host name has several addresses, as S3 endpoints do, Node.js gives each
+one a fraction of a second (250 ms on Node.js 22) to connect before trying the
+next. A server busy resizing photos can miss that on every address, and the
+upload fails with a `500`. Guestroll gives each address 5 seconds instead, for
+every outgoing connection of the server, not only S3: email (SMTP), webhooks,
+single sign-on, update checks and the cloud export too. To pick another value,
+set it with Node's own option, which Guestroll leaves alone:
+`NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000`.
 
 ## Scheduled backups
 
