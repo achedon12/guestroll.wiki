@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.8.0**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.7.0/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.8.0/SECURITY.md)).
 
 ## What is protected
 
@@ -20,6 +20,33 @@ the others' **approved** photos, in screen size: never the pending or hidden
 ones, never the originals, and no download button for them. The guest page
 says which mode is on. It is off by default, per event, and leaves gallery
 links unchanged.
+
+With the album shared, guests can also put a **heart** on its photos (the hosts
+can turn that off). A heart is tied to the guest cookie, one per guest and
+photo, and only on approved photos of that event; guests see how many hearts a
+photo has and whether they gave one, never who did. Gallery-link visitors and
+admins' sessions can't give any: links stay read-only, and the hosts have their
+favorites. Hearts are deleted with their photo and with the event.
+
+Guests can write a **caption** on their own photos (the hosts can turn that
+off). It's plain text, never HTML: the pages print it as text, so markup and
+links stay inert. The server normalizes it before storing: line breaks turned
+into spaces; control characters, bidirectional overrides and isolates, and
+characters that draw nothing (zero-width spaces, word joiners, Hangul fillers,
+tag characters outside flags) removed; accents capped at three per letter
+against "Zalgo" text; spaces collapsed; Unicode NFC last. A caption with
+nothing visible left is no caption, and one past 140 code points is refused,
+in the upload and in later edits alike. A video's caption travels in a
+percent-encoded header; anything else there is refused rather than guessed.
+Others see a caption once it is approved, like the photo, and an approval only
+covers the words the hosts were shown: a caption the guest changes in the
+meantime keeps waiting. Once uploads are closed or the event has ended, every
+change a guest makes waits for the hosts, whatever the moderation. A caption
+the hosts hid, removed or wrote is theirs: its guest can't change it. A device
+that was ever the event's photo booth never writes captions (a shared kiosk:
+the next person isn't the one in the photo), even once the booth is turned
+off. In `captions.csv` (the ZIP), a cell that starts like a spreadsheet
+formula (`=`, `+`, `-`, `@`) is kept as text.
 
 ## How photos stay private
 
@@ -103,6 +130,14 @@ links unchanged.
   ceiling across all IPs.
 - Generated passwords (`xxxx-xxxx-xxxx-xxxx`, ~82 bits) are shown once and
   never stored in clear.
+- **Souvenir links** are gallery links limited to the photos of the event's
+  souvenir album that are still visible: the album is re-read on every
+  request, so a photo removed from it or hidden stops showing at once, its
+  original and thumbnail included. They don't show the guestbook. Their
+  password is kept sealed as well as hashed (AES-256-GCM, with a key derived
+  from `SESSION_SECRET`), so the hosts can read it again in the *Souvenir*
+  tab; it is never sent to webhooks. Changing `SESSION_SECRET` makes it
+  unreadable (the link still works with the password the guests have).
 
 ## Updates
 
@@ -158,8 +193,39 @@ links unchanged.
 ## Email
 
 - Guest addresses are **opt-in**, offered only on events whose hosts asked for
-  them, used for that event's album only, and deleted with the event. A guest
-  can remove theirs from the page.
+  them (or turned on sending the souvenir album on its own), marked optional,
+  used for that event's album emails only (the end-of-event gallery email and
+  the souvenir album's thank-you), and deleted with the event. A guest can
+  remove theirs from the event page, or from the link at the bottom of the
+  souvenir email.
+- A guest who changes their address gets a new contact: the emails still
+  waiting for the old address are dropped, and the delete link sent to the
+  old one can't delete the new one.
+- What is stored: the address, the guest's language, the guest's random id
+  and the event, in `guest_contacts`; and, while an email waits or for the
+  outbox's history, the rendered email in `outbox`. Deleting an address
+  deletes every copy of it for that event (the same address left from two
+  phones included) and the album emails to it: waiting ones are never sent,
+  and a souvenir email already sent keeps only an HMAC of the address (the
+  outbox's dedupe key, keyed with `SESSION_SECRET`), so leaving the same
+  address again doesn't bring a second one.
+- The delete link carries the contact's id and an HMAC of it (SHA-256, keyed
+  from `SESSION_SECRET`, 192 bits): it can't be guessed or turned into
+  another guest's link. Opening it only shows a page with a button: mail
+  scanners that open every link don't delete anything. The button's request is
+  same-origin only, and answers the same whether the address was still there.
+  The page keeps the site's `same-origin` referrer policy: the browser sends
+  its origin with the form (`no-referrer` would make it `null`), and the token
+  never leaves the site in a `Referer`.
+- Addresses are never shown to other guests or to the hosts (the *Souvenir*
+  tab shows counts; the owners' *Recent emails* list in *Settings →
+  Notifications* shows a guest's email as `•••`, an SMTP error quoting the
+  address included), never in a ZIP, an export, a webhook, analytics or the
+  logs. Each address gets the souvenir email once: the outbox's dedupe key is
+  the event and that HMAC of the address.
+- A souvenir email in the queue remembers the link it carries. Revoking that
+  link drops the ones still waiting, and the sender checks the link again just
+  before each email, so none leaves with a revoked or expired link.
 - The SMTP password set in the admin is encrypted at rest and never sent back
   to the browser. It is only kept for the server and account it was typed for:
   changing either asks for it again, so another owner can't redirect it to a
@@ -243,6 +309,8 @@ links unchanged.
 | Access code | 10 attempts per minute per guest, 30 wrong codes per minute per event, in-flight guesses included |
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
+| Hearts | 60 per minute per guest, 1,200 per event, 240 per address (behind `TRUST_PROXY`) |
+| Captions | 20 changes per minute per guest, 400 per event, 80 per address (behind `TRUST_PROXY`); one sent with a photo counts with the upload |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
 
@@ -254,6 +322,18 @@ out from anywhere.
 
 Without `TRUST_PROXY`, every client looks like the same address to the app, so
 per-address limits are shared by everyone; behind a reverse proxy, turn it on.
+
+Hearts are a trade-off too. A guest is a cookie, and an event without an access
+code hands one to anyone who asks, so a script that throws its cookie away and
+joins again gets a fresh per-guest allowance each time. Without `TRUST_PROXY`
+the per-address limit is skipped (the app can't tell clients apart), and such a
+script can add hearts up to the per-event ceiling, 1,200 a minute: counts can be
+inflated, nothing else (no photo is shown, hidden or exposed). With
+`TRUST_PROXY`, a venue where every phone goes out through one address (one Wi-Fi
+behind NAT) shares the 240 a minute of that address, which a real crowd tapping
+hearts stays well under. Joining has no limit of its own: it would not lower
+that ceiling, and could hold up real guests arriving together. An access code
+keeps strangers from joining at all.
 
 The per-event ceiling on wrong codes is a deliberate trade-off: someone flooding
 wrong codes can make real guests wait up to a minute, but can't brute-force a
@@ -274,9 +354,76 @@ Every page carries a **Content-Security-Policy** with a fresh nonce
 (`src/proxy.ts`): only scripts Next.js marked with it run, so injected markup
 can't execute anything, and the page can only talk to its own origin. Styles
 stay `unsafe-inline` (React writes `style` attributes; a style can't run code).
-Served images, voice notes and SVG files carry their own sandboxing policy. The
-app loads nothing from third parties: no CDN, no fonts or analytics from
-elsewhere.
+Served images, voice notes and SVG files carry their own sandboxing policy. By
+default the app loads nothing from third parties: no CDN, no fonts or
+analytics from elsewhere. The one exception is the instance's own analytics,
+when its admins turn them on (below).
+
+## Web analytics
+
+Off by default. The people who run an instance may count visits with their
+own Matomo, Plausible or Umami ([Configuration](Configuration#analytics)).
+Google Analytics is not supported, on purpose: it needs a consent banner.
+
+**What the tracker receives**, for each page view in scope:
+
+- the page as a placeholder address, built from a fixed list of routes: `/`,
+  `/admin`, `/admin/events/:id`, `/admin/settings/system`…, `/e/:event` for an
+  album and `/g/:link` for a gallery link. The real address is never sent:
+  no event slug, gallery-link token or id, no query string (a table's
+  `?at=`), no fragment. A page not on the list (a 404, a route added later)
+  sends nothing;
+- a placeholder title: *Guestroll – home*, *Guestroll – admin*,
+  *Guestroll – sign-in*, *Guestroll – event*, *Guestroll – gallery*. Never
+  the event's name. Plausible takes no title;
+- on the first page of a visit, the other site the visitor came from, reduced
+  to its origin (`https://mail.example.org/`); nothing when they came from
+  another page of the instance, whose address could hold a slug or a token;
+- what the browser itself tells any site it contacts: its IP address and
+  user agent; for Umami the screen size and language; for Matomo the screen
+  size, local time, browser features, page timings and a random id that
+  changes with every page load.
+
+**What it never receives**: an event's name, slug or link, a gallery link or
+its password, a guest's or an account's name, an email address, an access
+code, a booth key, photos, messages, or anything typed in a form. No cookie
+is set (Matomo runs with `disableCookies`, Plausible and Umami have none) and
+requests to the tracker carry no `Referer` (the app's `Referrer-Policy` is
+`same-origin`, the script is loaded with `no-referrer`). No link, download or
+heartbeat tracking, no user id. Matomo's premium plugins that record the
+page itself (Heatmap & Session Recording, Form Analytics, Media Analytics,
+Crash Analytics, whose error reports can hold a page's address)
+are turned off from the page, even if your Matomo server bundles them into
+`matomo.js`; any other plugin you install on the Matomo server that reads
+the page is your responsibility.
+
+**Where it never runs**:
+
+- the photo booth, the live wall and the poster (screens in the room), and an
+  invitation to the admin: the page doesn't render the tracker, its
+  Content-Security-Policy doesn't name it, and a client-side navigation from
+  them doesn't load it either;
+- a guest's album or gallery link, unless `guest` is in the scope;
+- a browser that sends Do Not Track (`DNT: 1`) or Global Privacy Control
+  (`Sec-GPC: 1`, or `navigator.globalPrivacyControl`): nothing is rendered or
+  loaded;
+- a public demo (`DEMO_MODE`), whatever the settings.
+
+Only when analytics are on does the Content-Security-Policy name the
+tracker's origin: in `connect-src` for the three providers, and in
+`script-src` for Matomo and Umami, which load their script from there (a
+current browser ignores that entry because of `'strict-dynamic'` and runs the
+script because the app's own code inserts it; older browsers need the entry).
+Nothing else in the policy changes; guest pages out of scope, the booth, the
+wall, the poster and invitations keep the usual policy.
+
+The script runs inside the page that loaded it, and stays there through
+client-side navigations: opened on the home page, it is still in the page
+after a click through to the sign-in page and the admin, even when `admin`
+is out of scope (it sends no page view there). Whatever the scope, it can do
+what the pages it runs in can do. Host the tracker yourself, on a server you
+trust as much as Guestroll. Plausible loads no script at all: each page view
+goes straight to its Events API.
 
 ## Your part
 

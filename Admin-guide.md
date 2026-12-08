@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.7.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.8.0**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with your account: `admin` and the password from
 `ADMIN_PASSWORD` on a fresh install, or the one an owner gave you. The admin
@@ -27,7 +27,9 @@ default you can change later. Each event has its tabs: Photos, Guestbook
 
 The contact sheet of everything guests sent, newest first.
 
-- Filter by **All**, **Pending**, **Visible**, **Hidden** or **Favorites**, by
+- Filter by **All**, **Pending**, **Visible**, **Hidden**, **Favorites**,
+  **Most loved** (see *Hearts* below) or **Captions to approve** (see
+  *Captions* below), by
   challenge when the event has some, and by place when it has QR codes per table.
   Each filter shows how many photos it holds.
 - **Blurry** and **Duplicates** list what the server spotted from the pixels:
@@ -53,6 +55,10 @@ The contact sheet of everything guests sent, newest first.
   clear it. **Keyboard shortcuts** under the filters lists them.
 - **Download** → **Download ZIP** gets every visible photo at full resolution, named
   `0001-camille-1a2b3c4d.jpg` so they sort in the order they were taken.
+  When photos have approved captions, a `captions.csv` sits beside them: the
+  file name (with its place's folder, when the ZIP has one per place), who
+  took it and the caption, one line per photo (UTF-8, opens in any
+  spreadsheet).
   The archive streams, so even a multi-gigabyte album starts downloading
   immediately.
 - **Import photos** adds files from your computer, typically the
@@ -62,6 +68,38 @@ The contact sheet of everything guests sent, newest first.
 - **Favorites** are your picks, marked with a star. Under the Favorites filter,
   **Download the favorites** gets a "best of" ZIP, and a gallery link can show
   the favorites only. Guests never see which photos you picked.
+- **Hearts** are the guests' picks: with the album shared (and *Guests can
+  react with a heart* left on in **Settings → Guests**), guests tap ♥ on a
+  photo, or double-tap it full size, to love it. Each photo shows its count
+  in a corner, and the review says it too. **Most loved** (once a photo has a
+  heart) lists the visible photos with hearts, most first. Hearts and
+  favorites are separate: a heart never makes a favorite. A hidden photo's
+  hearts stop counting (they come back if you approve it again); a deleted
+  photo's go with it. Guests see how many hearts a photo has, never who gave
+  them, and neither do you. The counts on the sheet are those of when the page
+  loaded.
+- **Captions** are a line guests write under their own photos ("Uncle Tom's
+  speech"), with *Guests can add a caption* left on in **Settings → Guests**:
+  right after taking a photo (a tap on the print that comes out of the camera,
+  even while it waits for the network), or later from the photo full size.
+  140 characters at most, plain text: links stay text, line breaks become
+  spaces. A caption follows the moderation like photos do: with *Approve each
+  photo first* it waits for you, and approving the photo approves the caption
+  you saw with it (if the guest changed it in the meantime, the new one keeps
+  waiting). Once uploads are closed or the event has ended, every change a
+  guest makes waits for you, whatever the moderation: the album stays open to
+  guests and gallery links long after the party, when nobody watches.
+  A caption changed later, on a photo already approved, waits on its own:
+  **Captions to approve** (once there is one) lists them, and the photo stays
+  in the album meanwhile. A tile with a caption shows a speech bubble (filled
+  when it waits); the review shows the caption under the photo with
+  **Approve the caption**, **Hide the caption** (key **C**, undone from the
+  notice that follows; **Show the caption** brings it back later), **Edit** and
+  **Remove the caption** (asked first: it can't be undone). The photo itself
+  doesn't change. A caption you hid, removed or wrote yourself is locked: the
+  guest can't change it or write another on that photo. Guests see approved
+  captions under the photos of the shared album and of gallery links, and
+  their own while they wait.
 
 ### Guestbook
 
@@ -84,7 +122,78 @@ photographers, and photos per challenge. The chart runs from the first upload
 to the last: per hour when that fits in 72 hours (a party lasts a night, so
 hours are the useful unit), per day otherwise, over the last 90 days of
 uploads at most. Views that keep coming after the event count in the totals,
-not in the chart. **Show as a table** lists the same numbers.
+not in the chart. **Show as a table** lists the same numbers. With hearts on,
+**Most loved** gives the guests' hearts on visible photos in all and the six
+photos with the most.
+
+### Souvenir
+
+A best of the event, ready when it ends, for the hosts to look over before any
+guest sees it.
+
+**How the photos are chosen.** Only visible photos count: never a pending or
+hidden one. Each photo gets a score:
+
+- a **favorite** of yours: +10, so your picks come first;
+- the guests' **hearts**: up to +4, the most loved photo getting the most (on a
+  log scale: the tenth heart adds less than the first);
+- **sharpness**, from the photo analysis: up to +2 for the sharpest photos of
+  the event, −3 for one under the blur threshold (*Settings → Photos*); a photo
+  without analysis counts as average;
+- a video, when videos are allowed: −0.5.
+
+A **burst** (photos the analysis found near-identical) gives one photo, its
+best. The photos are then picked one by one, the best first, each guest, place
+(QR code per table) and moment of the event already in the album making the
+next photo from them a little less likely, so the album isn't one table's
+night. No guest gives more than a quarter of the album, no place more than a
+third, unless there aren't enough photos otherwise. The same photos always give
+the same album. It reads in the order the photos were taken.
+
+**Your edits.** **Add photos** puts any visible photo in (100 photos at most
+in the album); the arrows move a
+photo; the pin keeps it in its place; the cross takes it out. Photos you add,
+move or pin keep their place when the selection is made again (**Make it
+again**), and photos you removed stay out until you add them. **Album
+settings**: a word for the guests (at the top of the album and in the email),
+how many photos to propose (10 to 100, 40 by default), and whether videos may
+be in it.
+
+**When it's made.** On its own when the event ends (the scheduled closing time
+or **End the event now**), or whenever you click **Make the selection**. Events
+that ended before the update don't get one on their own: make it from the tab.
+
+**Publishing.** Nothing reaches the guests before you click **Publish**. It
+creates a gallery link to these photos only (a password, yours or generated;
+downloads and expiry from *Settings → After the event*, which you can change in
+the dialog) and emails the guests who left their address (see below) one
+thank-you each, in their language: the event's name, your word, the link, its
+password if you choose, and a link to delete their address. No address gets it
+twice: publishing again only writes to guests who left their address since.
+The tab then shows the link and its password (you can read it again, unlike
+other gallery links), its views, and how many emails were sent, wait or failed:
+never the addresses. Without an email server, the emails wait and you share the
+link yourself. Revoking the link (*QR & sharing*) closes the album; **Make a new
+link** publishes a new one, and *Email the new link to the guests who had the
+old one* (off by default) sends it to them, once per link: without it, they
+keep the dead link. Emails still waiting to leave when you revoke the link (or
+when it expires) are never sent with it: those guests count as not emailed,
+and the next publish writes to them with the new link. A photo hidden after publishing leaves the album at
+once. Webhooks subscribed to *A souvenir album was published* hear of it, with
+the number of photos and emails, never an address or the link.
+
+**Send it on its own** (*Publish and send it on its own when the event ends*,
+off by default): at the end, the album is published as proposed, with the
+gallery-link settings of the event, and the emails go out. Turning it on also
+lets guests leave their email.
+
+**Guests' email.** With *Let guests leave their email to get the album* on
+(*Settings → After the event*), the guest page asks for an address, marked
+optional. The same address serves the end-of-event gallery email and the
+souvenir album; a guest gives it once. The souvenir page shows the guests'
+names and captions as the event does (visible captions only), the hearts
+while the event shows them, a slideshow, and **Download all photos** when the
+link allows downloads.
 
 ### QR & sharing
 
@@ -114,11 +223,9 @@ again.
   button then reads *Design saved* until the next change. On a phone or a
   tablet the controls fold behind **Customize the design**.
 - **QR codes per table**: one code per table or place ("Table 5", "Dance
-  floor"), with the same design and the place's name as its caption. Photos sent
-  after scanning one are tagged with it: the *Photos* tab filters by place and
-  *Stats* counts the photos of each. The guest's phone remembers the last place
-  scanned for that event. Renaming a place keeps its code; deleting it keeps
-  its photos, untagged. A duplicated event gets the same places with new codes.
+  floor", "Town hall"), with the same design and the place's name as its
+  caption, to know where the photos come from. See
+  [Setting up tables](#setting-up-tables) below.
 - **Photo booth**: a link to open on a tablet on a stand. It shows the live
   front camera full screen, one big button and a 3-2-1 countdown; the photo
   goes into the album with the event's frame, is shown for five seconds, and
@@ -156,10 +263,54 @@ again.
   | Show the QR code in a corner | So the room keeps joining |
   | Favorites only | Only the photos you starred |
   | Show guestbook messages | Approved text messages: between photos in *One print*, along the bottom otherwise |
+  | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |
+  | Show the guests' captions | Off by default. Approved captions, in italics: on the print's border in *One print*, over the photo otherwise, two lines at most. None while *Guests can add a caption* is off. A caption you hide or remove leaves the wall at its next refresh |
+  | Show the place (table) under each photo | Off by default, shown once the event has places: the place after the caption |
 
   An open wall picks up setting changes within 20 seconds, no reload needed.
 - **Generate a new link**: changes the address. The old QR code stops working
-  at once, for everyone. Use it if the code leaked.
+  at once, for everyone. Use it if the code leaked. The places keep their
+  codes, but their printed cards carry the old address too: print them again.
+
+#### Setting up tables
+
+Under **QR codes per table**:
+
+1. Type how many tables you have in **Numbered tables** and press **Add
+   tables 1 to N**: it adds "Table 1", "Table 2"… at the end of the list,
+   skipping names already there. Add other places by name ("Terrace",
+   "Photo corner", "After-party"), up to 100 per event.
+2. Put them in order with the arrows (the photo filter, the stats and the
+   printed cards follow it), rename one with the pencil (its code stays the
+   same, so a card already printed keeps working), or delete it.
+3. **Print card** opens that place's A4 card: the event's name, the place's
+   name, its own QR code and the address to type. **Print all the cards**
+   opens one per page, to print in one go (or save as PDF from the print
+   dialog); **All the QR codes (ZIP)** gets every code as a PNG, named
+   `01-table-1.png`… for a print shop, and the arrow next to each place gets
+   one code alone, as PNG or SVG.
+
+A place's code is the guest link plus a short random code (`?at=…`); the
+place's name is never in the address. What follows:
+
+- A guest who scans a table's code is at that table: the page says so, and
+  every photo, video and guestbook message they send from that phone carries
+  it, even after reopening the page from the plain link. Scanning another
+  table's code moves them there. An unknown or deleted code opens the album
+  as the plain link does, never an error.
+- The photo booth's photos have no place: the booth serves the whole room.
+- **Photos**: the *Place* filter lists every place with its number of photos
+  (hidden ones aside), and **No place** for photos sent from the main code or
+  a deleted place. Each photo's place shows on its tile and in the review.
+- **Guestbook**: each message shows the place it was written from.
+- **Stats**: **Photos per place**, hidden photos aside like the other counts,
+  with a *No place* line.
+- **All the photos**: *One folder per place* puts each place's photos in its
+  own folder of the ZIP, and the rest in *No place*.
+- **Live wall**: *Show the place (table) under each photo* adds it to the
+  caption ("Camille · Table 4"). Off by default.
+- Deleting a place keeps its photos and messages, under *No place*. A
+  duplicated event gets the same places, in the same order, with new codes.
 
 ### Settings
 
@@ -189,6 +340,8 @@ caught: save before using it.
 | | Moderation | Publish immediately and hide later, or approve each photo first. |
 | Guests | Album language | Automatic (each guest's phone) or one fixed language. Guests can still switch. |
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
+| | Guests can react with a heart | On by default; shown once the album is shared. Guests tap ♥ on a photo (or double-tap it full size) and see how many hearts each photo has, never who gave them. Only approved photos take hearts, and closing uploads doesn't stop them: guests keep browsing the album afterwards. See *Hearts* under [Photos](#photos). |
+| | Guests can add a caption | On by default for new events (events created before the update start with it off). A line under their own photos, 140 characters, plain text, following the moderation above. Off, guests can't write one and see none (the live wall and gallery links neither); you keep them in the admin and the ZIP. See *Captions* under [Photos](#photos). |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
 | Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn on the phone before sending. |
 | | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. Frames and filters are part of the photo sent: the original isn't kept. Phones that can't decode a format in the browser (rare) send it plain. |
@@ -314,10 +467,15 @@ ends their access at once. The last owner can't be demoted or deleted.
 - **Alerts**, each switchable: photos waiting for approval (at most every 30
   minutes, only when the count grows), an event's end summary, 10+ wrong admin
   passwords within 15 minutes (at most hourly), disk 90% full (at most daily).
-- **Recent emails** with their state. Failed ones can be retried.
+- **Recent emails** with their state. Failed ones can be retried. Guests'
+  emails (the gallery link, the souvenir album) show `•••` instead of the
+  address.
 - **Webhooks**: the same alerts on your phone or in a chat, whatever
   the email settings. Up to 10, each with its own choice of alerts (event
-  ended, photos waiting, new guestbook message, failed sign-ins, storage).
+  ended, souvenir album published, photos waiting, new guestbook message,
+  failed sign-ins, storage). The JSON `kind` of a published souvenir album is
+  `souvenir_published`, with `data: { photos, emailed }`: never an address,
+  the link or its password.
 
   | Service | URL | What arrives |
   |---|---|---|
@@ -360,6 +518,18 @@ ends their access at once. The last owner can't be demoted or deleted.
   applied. A line under the navigation tells owners when a version is out.
 - **About**: version, default language, photo storage, largest photo
   accepted, public address and time zone of the instance.
+- **Analytics**: count visits with your own Matomo, Plausible or Umami. Pick
+  the tool, its address (`https://stats.example.com`), the site's identifier
+  in it (Matomo's site ID, Umami's website ID, or the domain set in
+  Plausible) and which pages are counted: the home page, the admin pages,
+  the guests' pages. The tracker only gets placeholder addresses and titles
+  (`/e/:event`, *Guestroll – event*), never an event's name, a link or a
+  person, and never runs on the photo booth, the live wall or the poster (see
+  [Security](Security#web-analytics)). To check it, save, open the home
+  page in a private window and watch the tool's real-time view; a browser
+  with Do Not Track, Global Privacy Control or an ad blocker isn't counted.
+  Set with the `ANALYTICS_*` variables, the section is read-only (see
+  [Configuration](Configuration#analytics)). Not shown in a public demo.
 - **Support the project**: Guestroll has no paid plan and no ads; these
   buttons lead to its Ko-fi, PayPal and GitHub Sponsors pages. The same links
   sit in the footer of every admin page. Once an event is over with at least
