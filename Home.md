@@ -18,6 +18,7 @@ docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
 
 - **[Getting started](Getting-started)**
 - **[Admin guide](Admin-guide)**
+- **[Photo library sync](Photo-library-sync)**
 - **[Customization](Customization)**
 - **[Deployment](Deployment)**
 - **[Configuration](Configuration)**
