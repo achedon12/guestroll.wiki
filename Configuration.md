@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.9.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.10.0**, the latest release · [Other versions](Versions)
 
 Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in
-[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.9.0/.env.example).
+[`.env.example`](https://github.com/achedon12/guestroll/blob/v0.10.0/.env.example).
 
 Invalid values stop the server at startup (exit code 1, with a `[config]` line
 naming the variable) instead of running with a silent fallback. Numbers are
@@ -326,14 +326,19 @@ replace, `guestroll` by default) and `UPDATER_PORT` (`9900`). See
 ## Anonymous statistics
 
 On by default, with an off switch. The instance tells the project's
-maintainer that it exists, which version it runs and on which processor, so
-they know how many instances there are: once a day, a random identifier, the
-version and `amd64`, `arm64` or `other`, and nothing else (the exact request
-is in [Security](Security#anonymous-statistics)). The first ping goes out
+maintainer that it exists, which version it runs and on which processor, and
+a few coarse usage indications, so they know how many instances there are and
+how they are used: once a day, a random identifier, the version, `amd64`,
+`arm64` or `other`, the deployment (`docker` or `other`), whether the updater
+container is configured, the storage (`local` or `s3`), whether email, SSO and
+scheduled backups are configured, and the number of events as a range (`0`,
+`1-5`, `6-20` or `21+`), and nothing else (the exact request and every field
+are in [Security](Security#anonymous-statistics)). The first ping goes out
 on the scheduler's first run at or after a random moment within 30 seconds of
 start, so within about a minute (the same after turning it back on), and the
 startup log says statistics are on with a `[stats]` line. An owner turns them off or on in **Admin → Settings → System**, where
-the request is shown as sent; the dashboard tells owners once. An owner's
+the request is shown as sent; the dashboard tells owners once (and once
+more when what is sent changes). An owner's
 "off" is remembered across restarts and upgrades. When `ANONYMOUS_STATS` is
 set (`true` included), the environment wins and the switch is read-only.
 The default applies in production only (`NODE_ENV=production`, as in the

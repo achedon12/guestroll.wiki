@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.9.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.10.0**, the latest release · [Other versions](Versions)
 
 The routes the interface uses. They're stable within a major version, but they
 exist for the UI, not as a public integration API.

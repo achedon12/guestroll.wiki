@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.9.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.10.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -40,7 +40,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.9.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.10.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 
@@ -191,7 +191,8 @@ available*), and **Admin → Settings → System** shows its release notes.
 
 From 0.9.0 on, the instance also sends [anonymous
 statistics](Security#anonymous-statistics) once a day (a random identifier,
-the version and the processor type), on by default and after upgrading too:
+the version and the processor type; from 0.10.0, a few coarse usage
+indications too), on by default and after upgrading too:
 the log says so at startup with a `[stats]` line. Set `ANONYMOUS_STATS=false`
 before upgrading to send nothing at all, or turn them off afterwards in
 **Admin → Settings → System**.
