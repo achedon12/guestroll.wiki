@@ -23,6 +23,7 @@ docker run -d --name guestroll -p 3000:3000 -v guestroll-data:/data \
 - **[Deployment](Deployment)**
 - **[Configuration](Configuration)**
 - **[Security](Security)**
+- **[Stability promise](Stability-promise)**
 
 ## Reference
 
