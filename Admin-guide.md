@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.10.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.11.0**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with your email address and password: on a fresh
 install, `ADMIN_EMAIL` and the password from `ADMIN_PASSWORD` (without
@@ -23,7 +23,7 @@ by up to 30 seconds; pending photos are always current.
 
 **New event** asks for a name and nothing else; every other setting has a
 default you can change later. Each event has its tabs: Photos, Guestbook
-(once you turn it on), Stats, QR & sharing and Settings.
+(once you turn it on), Games, Stats, Souvenir, QR & sharing, Guest page and Settings.
 
 ### Photos
 
@@ -32,14 +32,19 @@ The contact sheet of everything guests sent, newest first.
 - Filter by **All**, **Pending**, **Visible**, **Hidden**, **Favorites**,
   **Most loved** (see *Hearts* below) or **Captions to approve** (see
   *Captions* below), by
-  challenge when the event has some, and by place when it has QR codes per table.
+  challenge when the event has some, by place when it has QR codes per table,
+  and by moment once the event has a programme (see [Moments](#moments)).
   Each filter shows how many photos it holds.
-- **Blurry** and **Duplicates** list what the server spotted from the pixels:
-  photos much less sharp than the rest of the event, and photos that repeat an
-  earlier one (a burst, the same shot sent twice; the first of a series isn't
-  marked). A small icon flags them on every view. They're hints: nothing is
-  hidden or deleted without you. Photos sent before this version are analysed
-  in the background, a few at a time.
+- **To review** lists what the [automatic checks](#automatic-checks) flagged,
+  for you only: filter it by reason (**Blurry**, **Too dark**,
+  **Overexposed**, **Pocket shots**, **Duplicates**, **Nudity**), each with a
+  count. Every flag says how sure the check is (a percentage on the tile and in
+  the review), and a crown marks the photo to keep in each group of
+  duplicates. Select photos, then **Keep** (the flags are dealt with; a photo
+  that was set aside is shown), **Hide**, **Keep the best** (for each group a
+  selected photo belongs to, the best photo is kept and the others are
+  hidden, never deleted) or **Delete**. The review full size has **Keep** and
+  **Keep the best** too. A flag never hides or deletes anything by itself.
 - Tap photos to select them (shift-click selects a range), then **Approve**,
   **Hide**, **Favorite**, **Unfavorite** or **Delete** from the bar at the
   bottom. **Select all** takes every photo of the filter, loaded or not, up to
@@ -103,6 +108,45 @@ The contact sheet of everything guests sent, newest first.
   captions under the photos of the shared album and of gallery links, and
   their own while they wait.
 
+#### Automatic checks
+
+The server looks at every photo it receives, on its own, with no outside
+service: the photo never leaves your server. **Settings → Uploads →
+Automatic checks** says what each check does for this event:
+
+| Check | Flags |
+|---|---|
+| Blurry photos | Much less sharp than the rest of the event (judged against the event's own photos: a dim party isn't flagged wholesale). |
+| Too dark or overexposed | Nearly black, or burnt white. A dim dance floor with its lights isn't "too dark". |
+| Pocket shots | Nearly uniform frames: the lens against a pocket, the table or a hand. They're reported as that alone, not as blurry and dark too. |
+| Duplicates and bursts | Photos that repeat another (a burst, the same shot sent twice), grouped. The crown marks the one to keep: your favorite, else the one with the most hearts, else the sharpest. |
+| Nudity | Possible nudity, from a small model run on the server (see below). Off by default. |
+
+Each check is **Off**, **Flag** (the photo shows under **To review**, for you
+only) or **Set aside** (it also waits as *pending* until you decide, even when
+the event publishes photos at once). The first four flag by default and set
+nothing aside; the nudity check is off. Guests never see a flag. A photo set
+aside counts in the pending badge and in the *photos to approve* alert, like
+any pending photo; approving it, or **Keep**, shows it.
+
+The checks run when a photo arrives. The nudity check runs just after, in the
+background, one photo at a time, and gives way to uploads: with it set to
+**Set aside**, a new photo waits as pending until it ran (a second or two), so
+guests never see a photo before it was checked. Photos already there when you
+turn a check on show a **Analyse N existing photos** button under **To
+review**; the progress shows next to it. Videos are not checked (their preview
+image comes from the guest's phone, and a clip of the same table is no
+duplicate): watch them as before.
+
+The nudity check is NSFWJS's MobileNetV2 (MIT licence), shipped inside the
+app (2.6 MB) and run by TensorFlow.js in WebAssembly, the same on a PC and a
+Raspberry Pi. Nothing is downloaded, ever. It is right about nine times out
+of ten: a flag to look at, not a verdict, and it can miss things. A photo
+whose check fails stays set aside for you to decide. While it runs, the
+check takes about 150 MB more memory, given back a minute after the last
+photo; `NUDITY_DETECTION=false` turns it off for the whole server (see
+[Configuration](Configuration#uploads)).
+
 ### Guestbook
 
 Turn it on in **Settings → Guestbook**: guests then find a card under their
@@ -116,6 +160,67 @@ approve, hide or delete; **Download the guestbook** gets a ZIP with
 match. *Show the messages behind gallery links* adds the approved ones under
 the photos of every gallery link of the event (off by default: they were
 written for you). The end-of-event summary counts them.
+
+### Games
+
+Three games for the party, on the guests' phones and on the live wall. Each is
+off until you turn it on in the **Games** tab, and guests see nothing of a game
+that is off: events made before the games don't change. The tab refreshes
+every few seconds, so you can follow from your phone. **Reset** starts a game
+over; it never deletes a photo.
+
+Every game follows your moderation: only **published** photos count. A photo
+waiting for approval counts once you approve it, and a photo you hide takes its
+point back.
+
+- **Challenge leaderboard** (needs [challenges](#settings)). Guests are ranked
+  by the challenges they answered with a published photo: each challenge counts
+  once per guest, however many photos answer it, and a tie goes to whoever got
+  there first. Tables are ranked too when the event has
+  [a QR code per table](#setting-up-tables): each guest and challenge counts
+  once per table the photo was sent from. It takes turns on the wall; *Show it
+  to guests too* adds the top five and the guest's own score to their page.
+  **Privacy**: a guest who gave no name never appears in the guests' ranking
+  (an anonymous line would say nothing to the room); their photos still count
+  for their table, and they see their own score. Guests see names and scores
+  only, never another guest's photos. A reset counts only the photos sent from
+  then on.
+- **Photo bingo** (needs 9 challenges for a 3 × 3 grid, 16 for 4 × 4). Each
+  guest gets their own grid of the event's challenges, shuffled for them (two
+  tables don't chase the same line) and the same on every visit. A cell fills
+  when a published photo answers its challenge; one waiting for your approval
+  shows a clock. A full row, column or diagonal is a bingo: the guest's grid
+  lights the line up once (not with *reduce motion*), and the wall announces
+  it with the guest's name, or "A guest" without one. A reset deals new grids,
+  filled only by photos sent from then on, and forgets the bingos.
+- **Photo of the night**. Turn it on, pick the photos (2 to 12): **your
+  favorites** (the latest), the **most loved** (the guests' hearts), or **pick
+  them** yourself, then **Start the vote**. Guests see those photos on their
+  page, and only those (even when the album isn't shared), as thumbnails,
+  never the originals, and vote once each. The wall shows the results live;
+  guests don't see them until you **Close the vote**: then the winner shows on
+  the wall and on every guest's page. A tie goes to the photo listed first.
+  Only published photos can be picked, never videos; a photo you hide during
+  the vote leaves it. Start a new vote any time after closing one; **Reset**
+  removes the vote, its results and its winner.
+
+One ballot per **guest session** (the browser's guest cookie), and only from a
+session that was there when the vote opened: a guest who clears their cookies
+or opens another browser afterwards can't simply vote again. A guest who
+arrives later votes once they have been at the event for ten minutes and sent
+a photo (still waiting for your approval counts); until then their phone says
+the vote is for the guests who were there when it opened. An
+[access code](#settings) keeps strangers out altogether. The photo booth
+doesn't vote. Nobody, you included, can see who voted for what: the
+server records that a session voted, through a keyed hash, and separately adds
+one to the chosen photo's count. The guest's own choice is remembered on their
+phone only.
+
+**On the wall**, the games take a slide now and then in every layout (one in
+four, one in two while a vote is open), between the photos: the vote's live
+results, the winner once closed, the leaderboard, the bingos. A new bingo comes
+as a banner at the top without stopping the photos. A wall with no game on
+works exactly as before.
 
 ### Stats
 
@@ -202,17 +307,17 @@ link allows downloads.
 The tab follows the event's life, in four sections: **Invite guests** (the
 link, the QR codes, the poster, the photo booth), **During the event** (the
 live wall, ending the event), **After the event** (gallery links, the ZIP, the
-printable album, the slideshow video, sending to the cloud) and **Careful**
+photo book, the slideshow video, sending to the cloud) and **Careful**
 (a new link). An outline beside the page jumps between them; on a phone or a
 tablet, a *Jump to* picker under the top bar does the same. Once the event has
 ended, *After the event* comes first the next time you open the tab; ending it
 from here keeps the page as it is, with the result (and the gallery password,
 shown only this once) in view.
 
-Downloads that take a while (the ZIP, the printable album, a backup) say
+Downloads that take a while (the ZIP, a backup) say
 they're preparing, then *Download started* once the file comes. The button
 can't be pressed again in between, so a double click never makes the server
-render the album twice. If the server refuses (no photos, another album being
+prepare the file twice. If the server refuses (no photos, another file being
 made, your session ended), the reason shows under the button and nothing is
 saved. If nothing comes after 45 seconds (10 minutes for a backup, which is
 gathered before it starts), the button frees itself: if no file arrived, try
@@ -237,13 +342,11 @@ again.
 - **Printable poster**: an A4 card with the event name, date and QR code.
 - **All the photos**: one ZIP at full size, of the visible photos, the
   favorites, or everything including pending and hidden photos. The same
-  archive as the *Download* menu of the *Photos* tab.
-- **Printable album**: a PDF to send to a printer, with a cover (name, date,
-  logo, number of photos), then the visible photos (or the favorites) in the
-  order they were taken, 1, 2 or 4 per A4 page, each credited to the guest who
-  took it, and page numbers. One per page uses the originals, to print large.
-  It is generated on the server one photo at a time, so even a large album
-  doesn't load the server's memory; one album is made at a time.
+  archive as the *Download* menu of the *Photos* tab. Once the event has
+  moments, **One folder per moment** puts each moment's photos in its own
+  folder (`01-ceremony/`, `02-dinner/`…), the others in a folder of their own.
+- **Photo book**: a PDF ready for a print shop. See [Photo book](#photo-book)
+  below.
 - **Slideshow video**: an MP4 of the visible photos (or the favorites) in the
   order they were taken, with a title card, slow zooms and crossfades, 16:9 or
   9:16 for stories, 2 to 8 seconds per photo, up to 300 photos, and your own
@@ -252,10 +355,20 @@ again.
   needs no video encoder: keep the tab open while the progress bar runs.
   Photos far from the video's shape are shown whole on a blurred backdrop
   instead of being cropped.
+- **Send to your photo library** (owners, once Immich or a Nextcloud is set
+  up in *Settings → Data*): per destination, **Send to Immich** or **Send to
+  Nextcloud / WebDAV**, the album (created or reused) or folder, all published
+  photos or the favorites only, videos or not, and **Send new photos
+  automatically**. **Send now** catches up: every published photo not sent yet,
+  and the failed ones again. The card shows how many were sent, are waiting and
+  failed, with the last error. Photos waiting for approval or hidden never
+  leave; a photo hidden or deleted after it was sent stays in the library,
+  nothing is ever deleted there. Details: [Photo library sync](Photo-library-sync).
 - **Live wall**: a full-screen slideshow for a projector or a TV. New photos
   jump the queue and appear within five seconds; in between, it cycles through
   the latest ones. Only visible photos are shown, so with *Approve each photo
-  first* nothing reaches the screen until you approve it. Its settings:
+  first* nothing reaches the screen until you approve it. With a
+  [game](#games) on, its panels take turns with the photos. Its settings:
 
   | Setting | What it does |
   |---|---|
@@ -268,6 +381,7 @@ again.
   | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |
   | Show the guests' captions | Off by default. Approved captions, in italics: on the print's border in *One print*, over the photo otherwise, two lines at most. None while *Guests can add a caption* is off. A caption you hide or remove leaves the wall at its next refresh |
   | Show the place (table) under each photo | Off by default, shown once the event has places: the place after the caption |
+  | Show the moment going on | Off by default, shown once the event has moments: the name of the moment under way ("Dinner") next to the event's name, from the programme's times |
 
   An open wall picks up setting changes within 20 seconds, no reload needed.
 - **Generate a new link**: changes the address. The old QR code stops working
@@ -313,6 +427,122 @@ place's name is never in the address. What follows:
   caption ("Camille · Table 4"). Off by default.
 - Deleting a place keeps its photos and messages, under *No place*. A
   duplicated event gets the same places, in the same order, with new codes.
+
+#### Photo book
+
+**Photo book (PDF)** writes a book ready for a print shop, from:
+
+- **All published** photos, the **Favorites**, or the **Souvenir album**;
+- and, once the event has [moments](#moments), the moments to include (all
+  ticked at first; *Other moments* holds the photos taken outside the
+  programme).
+
+Videos, pending and hidden photos are never in it. The options:
+
+| Option | What it does |
+|---|---|
+| Format | A4 or A5, portrait or landscape, or a 21 × 21 cm square |
+| Cover photo | *Auto* (the book's first favorite, or its first photo) or one of the favorites |
+| Names and captions | On by default. Who took each photo, and its approved caption, in small type under it |
+| 3 mm bleed | For a print shop that prints to the edge: the pages are 3 mm larger on every side, the cover's color runs past the cut, and each page carries its trim size (`TrimBox`) |
+| Guestbook pages | Shown when the event has messages. The approved written messages, after the photos (voice notes can't print) |
+
+The book opens on a cover in the event's color (its name, date and number of
+photos, around the cover photo), then a title page per moment (its name, times
+and number of photos) followed by its photos in the order they were taken, 1
+to 4 per page, the arrangement changing from page to page with the photos'
+shapes. Photos are never cropped: each keeps its own shape. They're embedded
+at about 300 dpi at the size they're printed, and the typeface (Bricolage
+Grotesque, under the SIL Open Font License) is embedded too, so a print shop
+has nothing to substitute. Pages are numbered.
+
+The book is written on the server in the background, one photo at a time: the
+card shows its progress, and you can leave the page meanwhile. A large album
+(2,000 photos) takes a few minutes and keeps the server's memory low. Then
+**Download** gets the PDF; **Delete the book** removes it from the server (a
+book being written is stopped). An event keeps up to 5 books, written one at a
+time. Books are stored with the photos (on disk or in S3), are left out of
+backups (they can be made again), and are deleted with the event.
+
+### Moments
+
+In **Settings → Programme**, list the moments of the event: a name ("Ceremony",
+"Cocktail", "Dinner", "Party"), a day, a start time and, if you like, an end
+time. **Start from a typical day** fills four examples to rename. Up to 20
+moments.
+
+- Without an end, a moment lasts until the next one starts; the last one lasts
+  12 hours at most. An end before the start is the next day's ("23:00 to
+  03:00"). When two moments overlap, the later one wins from its start.
+- The times are read in the **Time zone** below the list. A new programme
+  starts with your device's zone; *(this server's)* marks the server's own
+  (`TZ`, UTC in the Docker image unless you set it).
+- Each photo, video and guestbook message falls into the moment of **when it
+  was taken**: the date the camera wrote into the photo (EXIF) when there is
+  one that makes sense (after 2005, and not after it was sent), otherwise when
+  it was sent. Only that date is read from the photo; the rest of the
+  metadata is still removed. A camera date without its own time zone is read
+  in the event's zone.
+- Each moment shows how many photos it holds, and how many fall outside the
+  programme. Change the programme at any time: photos are sorted again at
+  once, since nothing is stored on them but their date.
+
+Until you add a moment nothing changes anywhere. Once there is a programme:
+
+- **Photos** tab: a moment filter (with *Other moments*), with counts.
+- **Guestbook** tab: a moment filter, messages sorted by when they were written.
+- **Guests** (shared album), **gallery links** and the **souvenir album**: a row
+  of moment chips above the photos to show one moment at a time.
+- **All the photos** (ZIP): *One folder per moment*.
+- **Live wall**: *Show the moment going on*, off by default.
+- **Photo book**: a section per moment, and the choice of moments (its
+  guestbook pages then keep the messages of those moments).
+
+Removing every moment turns all of this off again.
+
+### Guest page
+
+Off by default: until you turn on **Use a custom guest page**, guests see the
+standard page, and an event created before this tab existed looks exactly as it
+did. Prepare everything first: the preview beside the form shows the page on a
+phone, in the light and the dark theme, with your unsaved changes (one phone at
+a time on a narrow screen, with a switch). **Save** applies the settings;
+pictures are saved as soon as they're uploaded.
+
+Turned on, it applies to the guest page, its access code and name screens, the
+shared album, gallery links and the souvenir album, and, if you ask, the live
+wall.
+
+| Setting | What it does |
+|---|---|
+| Style | **Elegant**, **Festive**, **Minimal** or **Romantic**: a starting point that sets the fonts, the alignment and where the picture goes. Your texts and pictures stay. Change any of those afterwards and the style shows as unselected. |
+| Picture | A photo of the place or of you (JPEG, PNG, WebP, HEIC, AVIF, 15 MB at most). **Behind the page**, under a veil, or **Above the title**, as a banner. The two position sliders choose which part stays in view when it's cropped. |
+| Fonts | A title font and a text font from a short list (Playfair Display, Cormorant Garamond, Fraunces, Lora, Great Vibes, Pacifico, Nunito, Josefin Sans), or the app's own. Script faces are for titles only. |
+| Alignment | Left, or centered. |
+| Texts | **Title** (instead of the event name), **Subtitle** (a line under it), **Welcome message** (instead of the event's welcome message; web addresses become links), **Button text** (the page's main button), **Invitation description** (once there's an invitation). Plain text only, with a limit per field (80, 160, 600, 32 and 200 characters). |
+| Language | **All languages**, or one of them: a text written for a language replaces the *All languages* one for guests in that language. An empty field keeps the standard text, translated as usual. |
+| Invitation | An image of your invitation at the top of the guest page, shown whole, like a print. Write its description: it's what guests using a screen reader hear. |
+| Live wall | **Also on the live wall**: the wall takes the title font and the picture, under a dark veil. |
+
+**Readable whatever the picture.** Behind the page, the picture gets a veil of
+the page's own paper color, just opaque enough for every text to keep a
+contrast of 4.5:1 (WCAG AA) against the picture's darkest spot in the light
+theme and its brightest in the dark one. It's computed when you upload the
+picture; the tab says how strong it is in each theme.
+
+**Light for phones.** Pictures are converted to AVIF and WebP at the widths a
+phone or a screen asks for (480 to 1920 pixels, never wider than the
+original), without their metadata; each guest downloads one. Fonts are part
+of the app (open licenses, served by your instance, never by a font service)
+and a phone only downloads the ones the page uses. The page itself sends no
+more JavaScript than the standard one.
+
+**Who sees the pictures.** Anyone with the event's link, like its name and
+logo: the access code screen shows them too, so don't use a photo you'd keep
+private. Behind a gallery link, only once its password is entered. While the
+custom page is off, only you (and the event's other hosts) see them, in the
+preview. They're stored with the event's photos (on disk or in your bucket),
+duplicated with it, included in backups and deleted with it.
 
 ### Settings
 
@@ -396,6 +626,83 @@ whenever the guest switches apps, locks the phone or leaves the page. The
 Turn it on when getting the camera up fast matters more than every photo's
 sharpness, a party where guests shoot quickly. Leave it off for an event where
 guests take fewer, better photos, or to avoid any permission prompt.
+
+#### Find my photos
+
+Guests take a selfie and see the album's photos they appear in. The section
+only shows when the server's administrator allows it (`FACE_SEARCH=true`, see
+[Configuration](Configuration#find-my-photos)), and it is **off** for every
+event until you turn it on.
+
+Faces are **biometric data**: under the GDPR (article 9), recognising people
+from their face takes their explicit consent. As the hosts, you take
+responsibility for it. **Turn on…** lists what that means and asks you to tick
+*I have informed the guests, and I take responsibility for their consent*:
+
+- Tell your guests before the event (invitation, website) and on site (a
+  poster) that the photos are analysed for this, how, and for how long. Use
+  the text below as a start.
+- Rely on their explicit consent, and leave out the guests who object: hide
+  the photos they ask you to, or turn the search off.
+- Answer their questions and requests.
+
+Guestroll takes care of the rest:
+
+- Faces are analysed on this server only, and nothing is sent anywhere.
+- Guests see a **Find photos of me** card, and a consent box they must tick
+  themselves before taking a selfie. Saying no changes nothing else.
+- Selfies are never stored.
+- The faces' descriptions are kept apart from the album: never in backups,
+  ZIPs, gallery links or the API. They are deleted `FACE_SEARCH_KEEP_DAYS`
+  days after the event ends (7 by default), or at once when you turn the
+  search off. See [Security](Security#find-my-photos).
+
+How it works, once on:
+
+- **Only the shared album.** Guests can only find photos they could already
+  see in *The whole album*: approved photos, never videos. With the album not
+  shared, nothing is analysed and guests don't see the card. With *once it is
+  over*, guests search after the event.
+- **New photos only, unless you ask.** Photos sent after you turn it on are
+  analysed in the background as they arrive or are approved. The ones sent
+  before are left out, since your guests may not have been told yet. Once
+  they have been, **Analyse them too** covers them.
+- **Status.** The section counts the photos analysed and the faces found, and
+  gives the date the face data will be deleted.
+- **Leaving someone out.** Hiding a photo removes its faces at once. A guest
+  who doesn't want to be found asks you; you hide the photos concerned.
+- **Cautious matching.** Guestroll would rather miss a photo than show
+  someone else's. Faces that are small, blurred, turned away or hidden are
+  often missed, and guests are told so.
+
+**Turn off** deletes every face description of the event at once.
+
+Under **Information for your guests**, a text ready to copy, with your event's
+name and the deletion delay. Fill in your contact details. In English:
+
+> **Find your photos with a selfie**
+>
+> At *[event]*, the guests' photos are gathered in an online album. If you
+> wish, you can find the photos you appear in by taking a selfie in the album.
+>
+> How it works: your selfie is turned into a numerical description of your
+> face and compared with the faces in the album's photos, which are analysed
+> the same way.
+>
+> Your choice: it's optional, and only happens once you tick the consent box
+> before your selfie (legal basis: your explicit consent, article 9(2)(a)
+> GDPR). Saying no changes nothing else.
+>
+> Your data: everything happens on the album's own server, and nothing is
+> passed on to anyone. Your selfie is never stored. The descriptions of the
+> faces in the photos are deleted 7 days after the event at the latest.
+>
+> Your rights: you can withdraw your consent or object at any time. If you
+> don't want the photos you appear in to be analysed, tell us and we'll leave
+> them out. Contact: *[your name and email]*.
+
+The admin gives it in the language you use it in (English, French, Italian,
+Spanish or German).
 
 ### Gallery links
 
@@ -528,6 +835,12 @@ ends their access at once. The last owner can't be demoted or deleted.
   from the event's *QR & sharing* tab (*Send the album*, with its progress),
   or on its own when the event ends if you turn that on. The transfer runs in
   the background; sending again updates the folder.
+- **Photo library**: an Immich server (its address and an API key) and a
+  Nextcloud or any WebDAV folder (address, username, app password, folder),
+  each with **Test the connection**. Addresses on your local network work.
+  Each event then sends its photos there as they are published, once you turn
+  it on from its *QR & sharing* tab. Step-by-step setup:
+  [Photo library sync](Photo-library-sync).
 
 ### System (owners)
 

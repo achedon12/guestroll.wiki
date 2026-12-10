@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.10.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v0.11.0**, the latest release · [Other versions](Versions)
 
 Most things are configurable from the admin: colors, logo, QR code design,
 capture mode, language. This page is about changing the code itself.
