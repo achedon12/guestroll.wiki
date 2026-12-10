@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v0.11.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v0.11.0/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v1.0.0/SECURITY.md)).
 
 ## What is protected
 
@@ -499,6 +499,58 @@ made later. `STATS_URL` points the statistics at another receiver.
 - Notices carry event names, counts and admin links, never photos, guest
   emails or message audio.
 
+### Verifying a JSON webhook
+
+With a secret set, every JSON delivery carries three headers:
+
+| Header | Value |
+|---|---|
+| `X-Guestroll-Signature` | `sha256=<hex>`: HMAC-SHA256 of the raw body with the secret |
+| `X-Guestroll-Timestamp` | When the request was made, in seconds since 1970 (UTC) |
+| `X-Guestroll-Signature-Timestamped` | `sha256=<hex>`: HMAC-SHA256 of `<timestamp>.<body>` (the timestamp header, a dot, the raw body) with the secret |
+
+Check `X-Guestroll-Signature-Timestamped`, then that the timestamp is recent:
+**5 minutes** either way is a good window (allow for clocks a little off). A
+request captured on the way and sent again later then fails the check, which
+the body signature alone can't tell. `X-Guestroll-Signature` stays as it was
+in 0.x for receivers that already check it. Retries are new requests, with a
+new timestamp and signature.
+
+Always compute the HMAC over the raw bytes received, before parsing the JSON
+(re-serializing changes spaces and key order), and compare in constant time.
+
+```js
+// Node.js (Express with express.raw({ type: "application/json" }), Fastify, a plain http server…)
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(rawBody, headers, secret, windowSeconds = 300) {
+  const timestamp = headers["x-guestroll-timestamp"] ?? "";
+  const received = Buffer.from(headers["x-guestroll-signature-timestamped"] ?? "");
+  const expected = Buffer.from("sha256=" + createHmac("sha256", secret).update(`${timestamp}.`).update(rawBody).digest("hex"));
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return false;
+  return /^\d+$/.test(timestamp) && Math.abs(Date.now() / 1000 - Number(timestamp)) <= windowSeconds;
+}
+```
+
+```python
+# Python (Flask: request.get_data(); Django: request.body; FastAPI: await request.body())
+import hashlib, hmac, time
+
+def verify(raw_body: bytes, headers, secret: str, window_seconds: int = 300) -> bool:
+    timestamp = headers.get("X-Guestroll-Timestamp", "")
+    received = headers.get("X-Guestroll-Signature-Timestamped", "")
+    expected = "sha256=" + hmac.new(secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(received, expected):
+        return False
+    return timestamp.isdigit() and abs(time.time() - int(timestamp)) <= window_seconds
+```
+
+The body's `format` field is the version of its layout, `1` today. It changes
+only if a field changes meaning or goes away, which the
+[stability promise](Stability-promise#webhooks) keeps for a major version: new
+fields and new `kind` values can arrive without it, so ignore what you don't
+know.
+
 ## Guestbook
 
 - Messages are private like photos: a guest reads and hears only their own,
@@ -606,6 +658,19 @@ deleted by a check: **Keep the best** hides the other photos of a group.
   the host has watched it. Videos play for whoever may see their poster: in
   a shared album, other guests can watch them in full, as there is no smaller
   copy to give instead.
+
+## Request size
+
+- Every JSON body is read with a cap: **64 KB** by default, 256 KB to create
+  or edit an event (the guest page's texts in every language), 1 MB for bulk
+  photo actions (up to 500 photos with their captions). A `Content-Length`
+  past the cap is refused before anything is read; a body without one, or
+  with a wrong one, is cut off as soon as it goes past. Both answer
+  `413 too_large`. Next.js sets no limit of its own on route handlers, and
+  many of these routes answer before anyone signs in.
+- Uploads (photos, videos, voice notes, logos, selfies) have their own caps,
+  above. A backup to restore streams to disk, for owners only.
+- Requests naming a Server Action are answered 404: Guestroll has none.
 
 ## Authentication
 
@@ -797,7 +862,12 @@ the page is your responsibility.
 - a browser that sends Do Not Track (`DNT: 1`) or Global Privacy Control
   (`Sec-GPC: 1`, or `navigator.globalPrivacyControl`): nothing is rendered or
   loaded;
-- a public demo (`DEMO_MODE`), whatever the settings.
+- a public demo (`DEMO_MODE`), unless its operator sets `ANALYTICS_PROVIDER`
+  in the environment to count the demo's own visits: the shared demo account
+  can't turn a tracker on from the admin. Everything above and below still
+  holds there: placeholder addresses and titles, nothing about the events or
+  their guests, the same rules for Do Not Track and the same
+  Content-Security-Policy.
 
 Only when analytics are on does the Content-Security-Policy name the
 tracker's origin: in `connect-src` for the three providers, and in
@@ -819,6 +889,9 @@ goes straight to its Events API.
 
 - Serve it over **HTTPS**. Phones need it for the camera, and cookies are
   `Secure` in production.
+- Set `PUBLIC_URL` to the instance's public address. Without it, links in
+  emails (invitations, gallery links) use the address a signed-in admin last
+  opened the admin from; requests from anyone else are never used for them.
 - Set `TRUST_PROXY=true` behind your reverse proxy, and **only** then.
 - Let the proxy buffer request bodies before passing them on (nginx does by
   default, `proxy_request_buffering on`): a client that sends most of an

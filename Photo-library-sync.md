@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.11.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
 
 Guestroll can copy the photos of an event into your own photo library, as
 they are published: an album in [Immich](https://immich.app), a folder in
@@ -71,7 +71,7 @@ two device fields it requires).
    open Immich at (`http://192.168.1.20:2283`, `https://photos.example.com`;
    with or without `/api`), and the key.
 3. **Test the connection**: it should say *Connected to Immich 3.x.y as
-   <your name>*. Otherwise it says what's wrong (an address that redirects
+   \<your name\>*. Otherwise it says what's wrong (an address that redirects
    needs its final form, often `https://`). Then **Save**.
 4. Open an event's **QR & sharing** tab, turn **Send to Immich** on, check the
    album name (the event's name by default: an existing album with that name is

@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.11.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -22,7 +22,7 @@ and [Docker Hub](https://hub.docker.com/r/achedon12/guestroll) (`achedon12/guest
 ```yaml
 services:
   guestroll:
-    image: ghcr.io/achedon12/guestroll:latest
+    image: ghcr.io/achedon12/guestroll:1 # every 1.x release; :1.0.0 pins one, :latest follows majors too
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000" # only reachable through the reverse proxy
@@ -40,7 +40,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v0.11.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v1.0.0/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 
@@ -149,6 +149,10 @@ Run it under systemd or another supervisor, as an unprivileged user that owns `D
   update, password, two-step and account settings answer `403` (the demo
   account's email can't change either). `ADMIN_PASSWORD` remains the
   operator's own `admin` account.
+- Web analytics are off, unless you set `ANALYTICS_PROVIDER`, `ANALYTICS_URL`
+  and `ANALYTICS_SITE_ID` to count the demo's visits with your own tracker
+  (see [Configuration](Configuration#analytics)).
+- The banner shows when the next reset happens, in the visitor's own time.
 
 ## Backups
 
@@ -156,7 +160,8 @@ The simplest way: **Admin → Settings → Data → Download a
 backup** (owners). One ZIP with the database (an online snapshot, consistent
 while guests keep uploading), every photo, logo and voice note whatever the
 storage driver, and the generated session secret. **Restore** on the same page
-replaces the whole instance with a backup; it is also how photos move from
+replaces the whole instance with a backup made by the same version or an
+older one (a newer one is refused: update first); it is also how photos move from
 disk to an S3 bucket (back up, set `STORAGE_DRIVER=s3`, restart, restore).
 Restores are sent as one upload: raise your reverse proxy's body limit
 (`client_max_body_size` in nginx) above the backup's size.

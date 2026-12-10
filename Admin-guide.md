@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v0.11.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
 
 Sign in at `/admin` with your email address and password: on a fresh
 install, `ADMIN_EMAIL` and the password from `ADMIN_PASSWORD` (without
@@ -809,7 +809,7 @@ ends their access at once. The last owner can't be demoted or deleted.
   | ntfy | a topic on ntfy.sh or your own server | A push notification that opens the admin page |
   | Discord | channel settings → Integrations → Webhooks | An embed (mentions disabled) |
   | Slack | an Incoming Webhook | A message with a link |
-  | JSON | anything: Home Assistant, n8n, your script | `{ app, kind, title, message, url, event, data, sentAt }`, signed with `X-Guestroll-Signature: sha256=<HMAC of the body>` when you set a secret |
+  | JSON | anything: Home Assistant, n8n, your script | `{ format, app, kind, title, message, url, event, data, sentAt }`, signed when you set a secret (`X-Guestroll-Signature`, and `X-Guestroll-Signature-Timestamped` with `X-Guestroll-Timestamp` against replays: see [Verifying a JSON webhook](Security#verifying-a-json-webhook)) |
 
   **Test** sends a notice right away and shows the service's answer. Real
   alerts go through a queue retried like emails (1, 5, 15 minutes, 1 and 6
