@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 ## Requirements
 
@@ -40,7 +40,7 @@ With a bind mount (`./data`), set `PUID` and `PGID` to the owner of that folder
 drops root and runs the server as them. Run with `--user` to skip that step
 entirely and manage permissions yourself.
 
-The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v1.0.0/docker-compose.yml) reads everything
+The repository's [`docker-compose.yml`](https://github.com/achedon12/guestroll/blob/v1.0.1/docker-compose.yml) reads everything
 from `.env`, including the published port (`HOST_PORT`), the interface it binds
 to (`HOST_BIND`), the data path and the image tag:
 

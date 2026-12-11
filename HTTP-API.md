@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 The routes the interface uses. They exist for the UI, not as a public
 integration API: only `GET /api/health`, `GET /api/metrics` and

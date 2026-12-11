@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 Guestroll holds other people's photos, often of children, at private events.
 This page lists what it protects, against whom, and how. If you find a gap,
-please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v1.0.0/SECURITY.md)).
+please report it privately (see [SECURITY.md](https://github.com/achedon12/guestroll/blob/v1.0.1/SECURITY.md)).
 
 ## What is protected
 

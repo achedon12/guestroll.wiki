@@ -1,8 +1,8 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in
-[`.env.example`](https://github.com/achedon12/guestroll/blob/v1.0.0/.env.example).
+[`.env.example`](https://github.com/achedon12/guestroll/blob/v1.0.1/.env.example).
 
 Invalid values stop the server at startup (exit code 1, with a `[config]` line
 naming the variable) instead of running with a silent fallback; `HOME_PAGE`

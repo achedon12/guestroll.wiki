@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 The brief used to design Guestroll's interface, written as a prompt so it can be
 handed to a designer, or to an AI assistant, when the UI evolves. It exists

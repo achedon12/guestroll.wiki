@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 Guestroll can copy the photos of an event into your own photo library, as
 they are published: an album in [Immich](https://immich.app), a folder in

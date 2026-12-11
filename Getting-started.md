@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 This guide takes you from nothing to a printed QR code in about ten minutes.
 

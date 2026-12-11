@@ -1,4 +1,4 @@
-> Documentation of Guestroll **v1.0.0**, the latest release · [Other versions](Versions)
+> Documentation of Guestroll **v1.0.1**, the latest release · [Other versions](Versions)
 
 From 1.0.0 on, Guestroll follows [Semantic Versioning](https://semver.org/)
 for everything listed on this page. Whoever runs an instance can update within
@@ -16,7 +16,7 @@ in any release (see [Not covered](#not-covered)).
   existing instance does, or refuses a value that used to be accepted.
 - **Deprecation before removal.** A covered item that is going away is first
   deprecated, for at least one minor release: it keeps working, the
-  [CHANGELOG](https://github.com/achedon12/guestroll/blob/v1.0.0/CHANGELOG.md) says so under **Upgrading**, and, for an
+  [CHANGELOG](https://github.com/achedon12/guestroll/blob/v1.0.1/CHANGELOG.md) says so under **Upgrading**, and, for an
   environment variable, the server logs a `[config]` warning at every start
   that names the replacement. It is removed only in the next major version.
 - **Renamed variables keep their old name** as an alias during the
@@ -35,7 +35,7 @@ in any release (see [Not covered](#not-covered)).
 - **Security comes first.** A fix for a vulnerability may change a covered
   behaviour in a patch release when there is no other way; the CHANGELOG then
   says so under **Security** and **Upgrading**. Supported versions are in
-  [SECURITY.md](https://github.com/achedon12/guestroll/blob/v1.0.0/SECURITY.md).
+  [SECURITY.md](https://github.com/achedon12/guestroll/blob/v1.0.1/SECURITY.md).
 
 ## What is covered
 
